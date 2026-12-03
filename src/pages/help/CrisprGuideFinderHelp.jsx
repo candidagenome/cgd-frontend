@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import '../InfoPages.css';
+import { CgdCitation } from '../../data/cgdPublications';
 
 /**
  * Help page explaining the CRISPR Guide RNA Designer methodology and usage.
@@ -777,15 +778,7 @@ function CrisprGuideFinderHelp() {
           </p>
           <div className="cite-example">
             <p>
-              Lew-Smith J, Binkley J, Sherlock G (2025). The Candida Genome Database:
-              annotation and visualization updates.{' '}
-              <a
-                href="https://academic.oup.com/genetics/article/229/3/iyae195/7924788"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Genetics, Volume 229, Issue 3, March 2025
-              </a>
+              <CgdCitation />
             </p>
           </div>
         </div>
