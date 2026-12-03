@@ -413,6 +413,27 @@
   line-height: 1.5;
 }
 
+/* AI-predicted function shown under the curated description (ai_predictions category) */
+.combined-result-cell .result-ai-prediction {
+  font-size: 0.9em;
+  color: #555;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+.result-ai-prediction .ai-badge {
+  display: inline-block;
+  font-size: 0.8em;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 9px;
+  border: 1px solid #b39ddb;
+  background: #f3effa;
+  color: #5e35b1;
+  white-space: nowrap;
+  cursor: help;
+}
+
 /* Styling for abstracts category (Paper Abstracts) */
 .combined-result-cell.abstracts-cell .result-citation {
   font-weight: 600;
