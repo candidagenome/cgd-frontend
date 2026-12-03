@@ -144,6 +144,7 @@ function TextSearchPage() {
                   <option value="external_ids">External Database IDs</option>
                   <option value="orthologs">Orthologs / Best Hits</option>
                   <option value="literature_topics">Literature Topics</option>
+                  <option value="ai_predictions">AI-Predicted Functions</option>
                 </select>
               </div>
             </div>

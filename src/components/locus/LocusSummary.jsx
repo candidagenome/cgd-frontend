@@ -5,6 +5,7 @@ import { renderCitationItem } from '../../utils/formatCitation.jsx';
 import SyntenySummary from '../synteny/SyntenySummary';
 import { GENETIC_TYPES } from './InteractionDetails';
 import PangenomeSummaryRow from './PangenomeSummaryRow';
+import AiAnnotationRow from './AiAnnotationRow';
 
 function LocusSummary({
   data,
@@ -568,6 +569,9 @@ function LocusSummary({
               )}
             </td>
           </tr>
+
+          {/* AI-predicted function (separate from the curated Description; marked AI-generated) */}
+          <AiAnnotationRow annotations={feature.ai_annotations} />
 
           {/* Name Description */}
           {feature.name_description && (

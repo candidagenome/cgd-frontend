@@ -6,8 +6,8 @@
 # SSH keys (stored in ~/.cgd-keys/)
 KEYS_DIR="$HOME/.cgd-keys"
 TOOLS_KEY="$KEYS_DIR/cgd-tools.pem"
-DEV_KEY="$KEYS_DIR/cgd-dev.pem"
-PROD_KEY="$KEYS_DIR/cgd-prod.pem"
+DEV_KEY="$KEYS_DIR/cgd-dev-ed25519"
+PROD_KEY="$KEYS_DIR/cgd-prod-ed25519"
 
 # Tools server (runs RNA-Seq pipeline)
 TOOLS_SERVER="<TOOLS_SERVER_HOSTNAME>"

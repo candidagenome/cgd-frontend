@@ -2915,6 +2915,63 @@ a:hover {
   white-space: nowrap;
 }
 
+/* ===== AI-predicted function (kept visibly apart from the curated Description) ===== */
+.ai-annotation + .ai-annotation {
+  margin-top: 8px;
+}
+
+.ai-badge {
+  display: inline-block;
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 1px 7px;
+  border-radius: 9px;
+  border: 1px solid #b39ddb;
+  background: #f3effa;
+  color: #5e35b1;
+  white-space: nowrap;
+  cursor: help;
+  vertical-align: 1px;
+}
+
+.ai-annotation-meta {
+  margin-top: 3px;
+  font-size: 0.85em;
+  color: #666;
+}
+
+.ai-annotation-toggle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #1976d2;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.ai-annotation-claims {
+  margin: 6px 0 2px;
+  padding-left: 22px;
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+
+.ai-annotation-claims > li {
+  margin-bottom: 6px;
+}
+
+.ai-annotation-claims ul {
+  margin: 3px 0 0;
+  padding-left: 18px;
+  color: #555;
+}
+
+.ai-annotation-confidence,
+.ai-annotation-source {
+  color: #666;
+}
+
 /* ===== Related Tools toolbar ===== */
 .related-tools-bar {
   margin-bottom: 16px;

@@ -33,12 +33,15 @@ cd ~/cgd-frontend/scripts/rnaseq
    ```bash
    mkdir -p ~/.cgd-keys
    # Copy keys from admin
-   chmod 600 ~/.cgd-keys/*.pem
+   chmod 600 ~/.cgd-keys/*
    ```
    Required keys:
-   - `jodi_tools.pem` - Tools server
-   - `cgdadmin.pem` - Dev server
-   - `Cdev_key.pem` - Prod server
+   - `cgd-tools.pem` - Tools server
+   - `cgd-dev-ed25519` - Dev server
+   - `cgd-prod-ed25519` - Prod server
+
+   The dev and prod keys were replaced in November 2026; the old `cgdadmin.pem`,
+   `Cdev_key.pem`, `cgd-dev.pem` and `cgd-prod.pem` no longer work.
 
 ## Scripts
 
