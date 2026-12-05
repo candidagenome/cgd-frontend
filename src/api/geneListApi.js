@@ -56,6 +56,24 @@ export const geneListApi = {
     });
     return response.data;
   },
+
+  /**
+   * How the genes of a list are connected
+   * @param {Object} request - genes, organism_no, edge_types, regulation_evidence, neighbors,
+   *   term_nodes, max_terms, coexpression_top, max_edges
+   */
+  getNetwork: async (request) => {
+    const response = await api.post('/api/gene-list/network', request, { timeout: 300000 });
+    return response.data;
+  },
+
+  /** A gene and its top co-expressed genes across CGD's RNA-seq studies */
+  getCoexpressedGenes: async (gene, organismNo, top = 25) => {
+    const response = await api.get(`/api/gene-list/coexpression/${encodeURIComponent(gene)}/genes`, {
+      params: { organism_no: organismNo, top },
+    });
+    return response.data;
+  },
 };
 
 export default geneListApi;

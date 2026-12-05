@@ -13,6 +13,7 @@ import { goSlimMapperApi } from '../api/goSlimMapperApi';
 import { virulenceFactorApi } from '../api/virulenceFactorApi';
 import EnrichmentResultsPanel from '../components/locus/EnrichmentResultsPanel';
 import TermEnrichmentResults from '../components/geneList/TermEnrichmentResults';
+import GeneListNetwork from '../components/geneList/GeneListNetwork';
 import MultiGeneHeatmap from '../components/locus/MultiGeneHeatmap';
 import '../components/locus/LocusComponents.css';
 import './GeneListWorkbenchPage.css';
@@ -54,6 +55,7 @@ const LIST_SOURCES = [
   ['phenotype', 'Phenotype'],
   ['regulator', 'Regulator targets'],
   ['domain', 'Protein domain'],
+  ['coexpression', 'Co-expressed genes'],
   ['virulence', 'Virulence category'],
   ['paper', 'Paper'],
 ];
@@ -63,6 +65,7 @@ const TABS = [
   { key: 'phenotype', label: 'Phenotype Enrichment' },
   { key: 'regulators', label: 'Regulators' },
   { key: 'domains', label: 'Protein Domains' },
+  { key: 'network', label: 'Network' },
   { key: 'expression', label: 'Expression' },
   { key: 'orthologs', label: 'Orthologs' },
   { key: 'download', label: 'Download' },
@@ -88,6 +91,7 @@ const EMPTY_RESULT = { loading: false, data: null, error: null };
 
 const GOID_PATTERN = /^GO:\d{7}$/i;
 const INTERPRO_PATTERN = /^IPR\d{6}$/i;
+const COEXPRESSION_TOPS = [10, 25, 50, 100];
 const GO_ASPECTS = [['P', 'Biological process'], ['F', 'Molecular function'], ['C', 'Cellular component']];
 
 // Phenotype qualifiers (CV 'qualifier'); '' = any except "normal" results,
@@ -198,9 +202,10 @@ const GeneListWorkbenchPage = () => {
   const regulatorParam = searchParams.get('regulator');
   const domainParam = searchParams.get('domain');
   const pmidParam = searchParams.get('pmid');
+  const coexpressedParam = searchParams.get('coexpressed');
   const [inputMode, setInputMode] = useState(
     goParam ? 'go' : phenotypeParam ? 'phenotype' : regulatorParam ? 'regulator'
-      : domainParam ? 'domain' : pmidParam ? 'paper' : 'paste');
+      : domainParam ? 'domain' : pmidParam ? 'paper' : coexpressedParam ? 'coexpression' : 'paste');
   const [goQuery, setGoQuery] = useState(goParam || '');
   const [goSuggestions, setGoSuggestions] = useState([]);
   const [goTerm, setGoTerm] = useState(goParam ? { id: goParam.toUpperCase(), name: '' } : null);
@@ -228,6 +233,11 @@ const GeneListWorkbenchPage = () => {
   const [virulenceCategories, setVirulenceCategories] = useState(null);
   const [virulenceCategory, setVirulenceCategory] = useState('');
   const [pmid, setPmid] = useState(pmidParam || '');
+  const [coexGene, setCoexGene] = useState(coexpressedParam || '');
+  const [coexTop, setCoexTop] = useState(() => {
+    const top = parseInt(searchParams.get('top'), 10);
+    return COEXPRESSION_TOPS.includes(top) ? top : 25;
+  });
 
   const inputGenes = useMemo(() => parseGeneList(inputText), [inputText]);
 
@@ -423,6 +433,20 @@ const GeneListWorkbenchPage = () => {
     'Loading genes for the paper failed.',
   );
 
+  const loadCoexpressedGenes = (gene) => loadSourceGenes(
+    () => geneListApi.getCoexpressedGenes(gene, organismNo, coexTop),
+    (data) => ({
+      source: {
+        label: data.term_name,
+        relation: 'co-expressed with',
+        url: `/locus/${data.term_id}`,
+        qualifier: `its ${data.genes.length - 1} most co-expressed genes across RNA-seq studies, plus ${data.term_name}`,
+      },
+      emptyMessage: `No co-expressed genes were found for ${data.term_name}.`,
+    }),
+    'Loading co-expressed genes failed.',
+  );
+
   const loadVirulenceGenes = (key) => {
     const category = (virulenceCategories || []).find(c => c.key === key);
     const abbrev = ORGANISMS.find(o => o.no === organismNo)?.abbrev;
@@ -452,6 +476,7 @@ const GeneListWorkbenchPage = () => {
     domain: [() => loadDomainGenes(domainTerm?.id), !!domainTerm],
     virulence: [() => loadVirulenceGenes(virulenceCategory), !!virulenceCategory],
     paper: [() => loadPaperGenes(pmid.trim()), /^\d+$/.test(pmid.trim())],
+    coexpression: [() => loadCoexpressedGenes(coexGene.trim()), coexGene.trim().length > 0],
   };
 
   // The regulators of the organism (with target counts for the evidence kind)
@@ -538,6 +563,7 @@ const GeneListWorkbenchPage = () => {
     if (regulator && inputMode === 'regulator') loadRegulatorTargets(regulator);
     if (domainTerm && inputMode === 'domain') loadDomainGenes(domainTerm.id);
     if (pmid && inputMode === 'paper') loadPaperGenes(pmid);
+    if (coexGene && inputMode === 'coexpression') loadCoexpressedGenes(coexGene);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1076,6 +1102,8 @@ const GeneListWorkbenchPage = () => {
             </div>
           </>
         );
+      case 'network':
+        return <GeneListNetwork genes={geneNames} organismNo={geneSet.organismNo} />;
       case 'expression':
         return renderExpression();
       case 'orthologs':
@@ -1093,9 +1121,10 @@ const GeneListWorkbenchPage = () => {
         <h1>Gene List Workbench</h1>
         <p className="page-description">
           Paste a list of genes, for example hits from an RNA-seq or screening experiment, or build one from a GO
-          term, a phenotype, a regulator&apos;s targets, a protein domain, a virulence category or a paper, to see
-          enriched GO terms, phenotypes, regulators and protein domains, expression across RNA-seq studies, orthologs
-          in other species, and to download data for the whole list.
+          term, a phenotype, a regulator&apos;s targets, a protein domain, a gene&apos;s co-expressed genes, a virulence
+          category or a paper, to see enriched GO terms, phenotypes, regulators and protein domains, a network of how
+          the genes are connected, expression across RNA-seq studies, orthologs in other species, and to download data
+          for the whole list.
         </p>
       </div>
 
@@ -1226,6 +1255,33 @@ const GeneListWorkbenchPage = () => {
             <p className="workbench-hint">
               Genes of the selected organism in the <Link to="/virulence-factor-browser">Virulence Factor
               Browser</Link> category.
+            </p>
+          </div>
+        ) : inputMode === 'coexpression' ? (
+          <div className="workbench-input-main">
+            <label htmlFor="workbench-coex">
+              Gene <span className="workbench-hint">(gene name or systematic name)</span>
+            </label>
+            <div className="workbench-go-search">
+              <input
+                id="workbench-coex"
+                type="text"
+                value={coexGene}
+                onChange={(e) => setCoexGene(e.target.value)}
+                placeholder="e.g. HWP1"
+              />
+            </div>
+            <div className="workbench-go-options">
+              <label htmlFor="workbench-coex-top" className="workbench-qualifier">
+                How many co-expressed genes
+                <select id="workbench-coex-top" value={coexTop} onChange={(e) => setCoexTop(parseInt(e.target.value, 10))}>
+                  {COEXPRESSION_TOPS.map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
+            </div>
+            <p className="workbench-hint">
+              The gene and the genes whose expression changes most like it across CGD&apos;s RNA-seq studies
+              (C. albicans, C. auris, C. glabrata and C. parapsilosis).
             </p>
           </div>
         ) : inputMode === 'paper' ? (
