@@ -341,6 +341,21 @@ const ApiDocPage = () => {
       ]
     },
     {
+      name: 'Gene List Workbench',
+      description: 'Regulator and protein domain enrichment, gene list networks, and gene lists from regulators, domains, papers or co-expression',
+      endpoints: [
+        { method: 'POST', path: '/api/gene-list/enrichment/regulators', description: 'Find regulators with more targets in a gene list than expected (evidence: any, binding, expression)' },
+        { method: 'POST', path: '/api/gene-list/enrichment/domains', description: 'Find InterPro domains over-represented in a gene list' },
+        { method: 'POST', path: '/api/gene-list/network', description: 'Get how the genes of a list are connected (interactions, regulation, co-expression, shared GO terms, domains, phenotypes, papers)' },
+        { method: 'GET', path: '/api/gene-list/regulators', description: 'List the regulators of an organism with their number of targets', params: 'organism_no, evidence', example: '/api/gene-list/regulators?organism_no=3&evidence=binding' },
+        { method: 'GET', path: '/api/gene-list/regulators/{regulator}/targets', description: 'Get the documented targets of a regulator', params: 'organism_no, evidence', example: '/api/gene-list/regulators/EFG1/targets?organism_no=3&evidence=binding' },
+        { method: 'GET', path: '/api/gene-list/domains', description: 'Search InterPro domains by accession or name, most genes first', params: 'organism_no, q, limit', example: '/api/gene-list/domains?organism_no=3&q=zinc&limit=10' },
+        { method: 'GET', path: '/api/gene-list/domains/{accession}/genes', description: 'Get the genes with an InterPro domain', params: 'organism_no', example: '/api/gene-list/domains/IPR001138/genes?organism_no=3' },
+        { method: 'GET', path: '/api/gene-list/papers/{pmid}/genes', description: 'Get the Literature Guide genes of a paper (PubMed ID)', params: 'organism_no', example: '/api/gene-list/papers/22265407/genes?organism_no=3' },
+        { method: 'GET', path: '/api/gene-list/coexpression/{gene}/genes', description: 'Get a gene and its top co-expressed genes across RNA-seq studies', params: 'organism_no, top', example: '/api/gene-list/coexpression/HWP1/genes?organism_no=3&top=25' },
+      ]
+    },
+    {
       name: 'Reference',
       description: 'Literature and publication information',
       endpoints: [
