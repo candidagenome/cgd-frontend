@@ -168,6 +168,7 @@ import PangenomeHelp from './pages/help/PangenomeHelp';
 import ScrollToTop from './components/ScrollToTop';
 import Analytics from './components/Analytics';
 import './App.css';
+import { CgdCitation } from './data/cgdPublications';
 
 function App() {
   return (
@@ -707,10 +708,7 @@ function App() {
 
             <p className="citation-text">
               <span className="cite-label">To cite CGD</span>, please use the following reference:{' '}
-              Lew-Smith J, Binkley J, Sherlock G (2025). The Candida Genome Database: annotation
-              and visualization updates.{' '}
-              <em>Genetics</em>, Volume 229, Issue 3, March 2025; see{' '}
-              <Link to="/how-to-cite">How to cite CGD</Link>.
+              <CgdCitation link={false} /> See <Link to="/how-to-cite">How to cite CGD</Link>.
             </p>
           </div>
         </footer>
