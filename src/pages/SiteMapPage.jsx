@@ -178,6 +178,12 @@ function SiteMapPage() {
               <td className="check-icon"><Link to="/help/restriction-map">✓</Link></td>
             </tr>
             <tr>
+              <td><Link to="/gene-list-workbench">Gene List Workbench</Link></td>
+              <td>Analyzes a list of genes in one place: GO, phenotype, regulator and protein domain enrichment, a network of how the genes are connected, expression, orthologs and downloads.</td>
+              <td>Find what a set of CGD genes has in common, and download data for the whole list.</td>
+              <td className="check-icon"><Link to="/help/gene-list-workbench">✓</Link></td>
+            </tr>
+            <tr>
               <td><a href="https://www.yeastgenome.org/blast-fungal" target="_blank" rel="noopener noreferrer">SGD's Fungal BLAST</a></td>
               <td>Search multiple fungal genomes, including <em>Candida</em> genomes, for similarity to a particular sequence.</td>
               <td>Find similarities between a sequence of interest and fungal nucleotide or protein sequences.</td>
@@ -218,12 +224,6 @@ function SiteMapPage() {
               <td>This tool determines the GO terms that a set of CGD genes shares in common and graphically displays the significant lineage.</td>
               <td>Find GO terms that are shared by a group of CGD genes.</td>
               <td className="check-icon"><Link to="/help/go-term-finder">✓</Link></td>
-            </tr>
-            <tr>
-              <td><Link to="/gene-list-workbench">Gene List Workbench</Link></td>
-              <td>Analyzes a list of genes in one place: GO, phenotype, regulator and protein domain enrichment, a network of how the genes are connected, expression, orthologs and downloads.</td>
-              <td>Find what a set of CGD genes has in common, and download data for the whole list.</td>
-              <td className="check-icon"><Link to="/help/gene-list-workbench">✓</Link></td>
             </tr>
 
             {/* Community Info */}
