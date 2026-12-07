@@ -18,8 +18,8 @@ function EnrichmentMethodologyHelp() {
 
         <div className="info-section">
           <p>
-            CGD offers GO and phenotype enrichment for a list of genes in the{' '}
-            <Link to="/gene-list-workbench">Gene List Workbench</Link>, the{' '}
+            CGD offers GO, phenotype, regulator and protein domain enrichment for a list of genes in
+            the <Link to="/gene-list-workbench">Gene List Workbench</Link>, GO enrichment in the{' '}
             <Link to="/go-term-finder">GO Term Finder</Link>, and the co-expressed gene lists on locus
             pages. This page explains how the results are calculated, so you can interpret them.
           </p>
@@ -30,8 +30,11 @@ function EnrichmentMethodologyHelp() {
             <li><a href="#which-terms-are-listed">Which terms are listed</a></li>
             <li><a href="#go-enrichment">GO enrichment</a></li>
             <li><a href="#phenotype-enrichment">Phenotype enrichment</a></li>
+            <li><a href="#regulator-enrichment">Regulator enrichment</a></li>
+            <li><a href="#domain-enrichment">Protein domain enrichment</a></li>
             <li><a href="#reading-results">Reading the results table</a></li>
-            <li><a href="#example">Worked example</a></li>
+            <li><a href="#example">Worked example: phenotypes</a></li>
+            <li><a href="#regulator-example">Worked example: regulators</a></li>
             <li><a href="#tips">Tips for interpreting results</a></li>
           </ul>
         </div>
@@ -39,7 +42,8 @@ function EnrichmentMethodologyHelp() {
         <div className="info-section">
           <h2 id="what-enrichment-means">What enrichment tells you</h2>
           <p>
-            Enrichment asks whether a GO term or phenotype is shared by more genes in your list than
+            Enrichment asks whether a term (a GO term, phenotype, regulator or protein domain) is
+            shared by more genes in your list than
             you would expect by chance, given how common it is across the whole genome. A term
             annotated to most genes in your list is not necessarily enriched: if it is also
             annotated to most genes in the genome, sharing it is unremarkable.
@@ -59,8 +63,8 @@ function EnrichmentMethodologyHelp() {
             The <strong>background</strong> is, by default, every gene-level feature in the organism's
             current genome assembly (ORFs, RNA genes, pseudogenes and annotated repeats), including
             genes with no annotations. Genes in your list without annotations of that kind still count
-            in n. The GO Term Finder lets you supply your own background, for example all genes
-            detected in your experiment.
+            in n. The Gene List Workbench (&quot;use a custom background&quot;) and the GO Term Finder
+            let you supply your own background, for example all genes detected in your experiment.
           </p>
           <p>
             The <strong>p-value</strong> is the probability of finding k or more annotated genes in a
@@ -92,14 +96,16 @@ function EnrichmentMethodologyHelp() {
               (default 1), and
             </li>
             <li>
-              its corrected value (FDR) is below the cutoff: <strong>0.05</strong> in the Gene List
-              Workbench and on locus pages; set by "P-value" in the GO Term Finder
-              (default 0.01).
+              its corrected value (FDR) is at or below the cutoff: set by &quot;Enrichment FDR
+              cutoff&quot; in the Gene List Workbench (0.01, 0.05, 0.1 or 0.2; default 0.05);
+              0.05 on locus pages; set by &quot;P-value&quot; in the GO Term Finder (default 0.01).
             </li>
           </ol>
           <p>
             With a 2-gene minimum, terms annotated to only one gene in your list are never tested,
-            however interesting they are, so very short lists can return few or no results.
+            however interesting they are, so very short lists can return few or no results. Terms
+            that do not reach the minimum are not counted as tested, so they do not make the
+            multiple-testing correction stricter.
           </p>
         </div>
 
@@ -157,6 +163,56 @@ function EnrichmentMethodologyHelp() {
         </div>
 
         <div className="info-section">
+          <h2 id="regulator-enrichment">Regulator enrichment</h2>
+          <p>
+            Here a term is a transcriptional regulator, and a gene is annotated to it when it is a
+            documented target of that regulator. The test then asks whether the targets of a regulator
+            are over-represented in your list.
+          </p>
+          <ul>
+            <li>
+              <strong>Where the associations come from.</strong> Documented regulator-target pairs from{' '}
+              <a href="http://pathoyeastract.org/" target="_blank" rel="noopener noreferrer">PathoYeastract</a>{' '}
+              and from CGD curation. Targets predicted only from a consensus binding site in the
+              promoter are not counted.
+            </li>
+            <li>
+              <strong>Evidence.</strong> &quot;Count associations with&quot; chooses which pairs
+              count: <em>DNA binding</em> (direct evidence, such as ChIP or band-shift assays),{' '}
+              <em>Expression</em> (indirect evidence: the target&apos;s expression changes when the
+              regulator is deleted or overexpressed), or <em>Any evidence</em> (both). The choice
+              changes every number on the tab: a regulator with no DNA-binding data has no targets
+              under &quot;DNA binding&quot;, so it cannot be tested, and a gene counts as having a
+              regulator only if it has one with that kind of evidence.
+            </li>
+            <li>
+              <strong>Which regulators are tested.</strong> Only regulators with at least 2 of your
+              genes among their targets (for the chosen evidence). The summary line reports how many
+              were tested and how many of your genes have at least one regulator.
+            </li>
+            <li>
+              <strong>Coverage differs by species and regulator.</strong> The amount of regulation
+              data varies widely between species, and DNA-binding data exist for only some
+              regulators in each, so a regulator missing from the results may simply not have
+              been studied.
+            </li>
+          </ul>
+        </div>
+
+        <div className="info-section">
+          <h2 id="domain-enrichment">Protein domain enrichment</h2>
+          <p>
+            Here a term is an <a href="https://www.ebi.ac.uk/interpro/" target="_blank"
+              rel="noopener noreferrer">InterPro</a> entry, and a gene is annotated to it when its
+            protein contains that domain or belongs to that family (the InterPro annotations shown
+            on CGD protein pages). InterPro entries are not grouped into broader ones, and a gene is
+            counted once per entry however many copies of the domain its protein has. Only entries
+            found in at least 2 of your genes are tested. For <em>C. albicans</em>, the A and B
+            alleles of a gene are counted as one gene.
+          </p>
+        </div>
+
+        <div className="info-section">
           <h2 id="reading-results">Reading the results table</h2>
           <table className="info-table">
             <thead>
@@ -189,13 +245,19 @@ function EnrichmentMethodologyHelp() {
             </tbody>
           </table>
           <p>
-            The summary line above the table shows how many of your genes were found, how many have
-            annotations of that kind, the background size and the cutoff.
+            The Regulators and Protein Domains tabs show the same values as two columns:{' '}
+            <strong>List</strong> (k/n) and <strong>Background</strong> (K/N).
+          </p>
+          <p>
+            The summary line above the table shows how many of your genes have annotations of that
+            kind (for regulators, a regulator with the chosen evidence), how many terms were tested
+            (those annotated to at least 2 of your genes), how many of those are enriched, and the
+            background size. The line below the table repeats the FDR cutoff and background.
           </p>
         </div>
 
         <div className="info-section">
-          <h2 id="example">Worked example</h2>
+          <h2 id="example">Worked example: phenotypes</h2>
           <p>
             Phenotype enrichment for a two-gene list, ARV1 and MKC1 (<em>C. albicans</em>), returns a
             single enriched phenotype, although ARV1 has 8 phenotype annotations and MKC1 has 23.
@@ -221,6 +283,48 @@ function EnrichmentMethodologyHelp() {
         </div>
 
         <div className="info-section">
+          <h2 id="regulator-example">Worked example: regulators</h2>
+          <p>
+            Build a list from the targets of PHO2 in <em>C. glabrata</em> (&quot;A regulator&apos;s
+            targets&quot;, any evidence): 472 genes. All of these associations come from expression
+            experiments; none has DNA-binding evidence. On the Regulators tab:
+          </p>
+          <ul>
+            <li>
+              <strong>Any evidence</strong>: PHO2 is the top result, with 472 of 472 genes. This is
+              expected and says nothing new, because the list was made from PHO2&apos;s targets.
+              The more informative results are the other regulators whose targets overlap PHO2&apos;s,
+              such as PHO4 (314 of the 472 genes, against 1,720 of 5,750 in the genome).
+            </li>
+            <li>
+              <strong>DNA binding</strong>: the summary reads &quot;104 of 472 genes in the list have
+              a regulator with DNA-binding evidence. 8 regulators were tested; 6 are enriched.&quot;
+              <ul>
+                <li>
+                  PHO2 is absent, since it has no DNA-binding targets.
+                </li>
+                <li>
+                  Only 24 <em>C. glabrata</em> regulators have DNA-binding data. 104 of the 472
+                  genes are a binding target of at least one of them; the other 368 genes have no
+                  regulator with this kind of evidence, but still count in the list size (n = 472).
+                </li>
+                <li>
+                  12 of the 24 regulators bind at least one gene in the list, but only 8 bind 2 or
+                  more (PHO4, AP1, YAP7, HAP5, ATF2, YAP6, PDR1, RAP1), so those 8 are tested.
+                </li>
+                <li>
+                  6 of the 8 pass FDR 0.05. HAP5 (16 of the 472 genes, against 131 of 5,750) and YAP6
+                  (10, against 67) bind somewhat more list genes than expected (about 11 and 6), but
+                  not enough to be significant.
+                </li>
+              </ul>
+              The strongest result, PHO4 (38 of 472, against 79 of 5,750; 5.9-fold), shows that the
+              genes whose expression depends on PHO2 include many genes bound directly by PHO4.
+            </li>
+          </ul>
+        </div>
+
+        <div className="info-section">
           <h2 id="tips">Tips for interpreting results</h2>
           <ul>
             <li>
@@ -235,6 +339,11 @@ function EnrichmentMethodologyHelp() {
               If your genes come from an experiment that could only detect a subset of genes (for
               example, genes expressed in your conditions), use that subset as a custom background in
               the GO Term Finder.
+            </li>
+            <li>
+              A list built from a term is enriched for that term by construction: a list of a
+              regulator&apos;s targets will always return that regulator, and a list from a GO term
+              that GO term. Look past it to the other terms.
             </li>
             <li>
               Enrichment shows that annotations are shared more than expected; it does not by itself

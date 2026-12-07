@@ -50,7 +50,7 @@ const downloadTsv = (data, termHeader, filename) => {
  * Regulator or protein domain enrichment results for the Gene List Workbench:
  * one row per enriched term, with its list genes and a TSV download.
  */
-function TermEnrichmentResults({ result, termHeader, termLink, noun, filename }) {
+function TermEnrichmentResults({ result, termHeader, termLink, noun, filename, annotated, testedRule, helpLink }) {
   if (result.loading) return <div className="workbench-status">Testing {noun}s...</div>;
   if (result.error) return <div className="workbench-error">{result.error}</div>;
   const data = result.data;
@@ -62,10 +62,11 @@ function TermEnrichmentResults({ result, termHeader, termLink, noun, filename })
     <div>
       <div className="workbench-tab-actions">
         <span>
-          {terms.length} enriched {noun}{terms.length === 1 ? '' : 's'} of {data.terms_tested} tested;
-          {' '}{data.query_genes_annotated} of {data.query_genes_found} genes in the list have
-          {noun === 'regulator' ? ' a documented regulator' : ' an InterPro domain'}.
+          {data.query_genes_annotated} of {data.query_genes_found} genes in the list have {annotated}.
+          {' '}{data.terms_tested} {noun}{data.terms_tested === 1 ? ' was' : 's were'} tested ({testedRule});
+          {' '}{terms.length} {terms.length === 1 ? 'is' : 'are'} enriched.
           {' '}Background: {data.background_type === 'custom' ? 'your list of ' : ''}{data.background_size} genes.
+          {helpLink && <>{' '}<Link to={helpLink} className="workbench-link">How is this calculated?</Link></>}
         </span>
         {terms.length > 0 && (
           <button type="button" className="workbench-secondary-btn" onClick={() => downloadTsv(data, termHeader, filename)}>

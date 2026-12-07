@@ -312,6 +312,7 @@ function GeneListNetwork({ genes, organismNo }) {
         Co-expression: one gene is among the other&apos;s 50 most co-expressed genes across CGD&apos;s RNA-seq studies.
         Shared terms count only specific ones (GO terms and phenotypes with at most 100 genes, two shared;
         domains with at most 50 genes; papers about at most 20 genes).
+        {' '}<Link to="/help/gene-list-workbench#network" className="workbench-link">How is the network built?</Link>
       </p>
     </div>
   );

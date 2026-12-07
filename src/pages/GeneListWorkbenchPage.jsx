@@ -1069,6 +1069,11 @@ const GeneListWorkbenchPage = () => {
             <TermEnrichmentResults
               result={regResult}
               noun="regulator"
+              annotated={regEvidence === 'binding' ? 'a regulator with DNA-binding evidence'
+                : regEvidence === 'expression' ? 'a regulator with expression evidence'
+                  : 'a documented regulator (any evidence)'}
+              testedRule="those with at least 2 list genes among their targets"
+              helpLink="/help/enrichment-methodology#regulator-enrichment"
               termHeader="Regulator"
               filename="gene_list_regulators.tsv"
               termLink={(t) => <Link to={`/locus/${t.term_id}`}>{t.term_name}</Link>}
@@ -1087,6 +1092,9 @@ const GeneListWorkbenchPage = () => {
             <TermEnrichmentResults
               result={domainResult}
               noun="protein domain"
+              annotated="an InterPro domain"
+              testedRule="those found in at least 2 list genes"
+              helpLink="/help/enrichment-methodology#domain-enrichment"
               termHeader="InterPro domain"
               filename="gene_list_protein_domains.tsv"
               termLink={(t) => (
