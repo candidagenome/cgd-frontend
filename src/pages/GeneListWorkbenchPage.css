@@ -22,6 +22,35 @@
   color: #1a252f;
 }
 
+.workbench-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.workbench-help-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.95rem;
+}
+
+.workbench-help-button {
+  padding: 4px 14px;
+  border: 1px solid #2c5aa0;
+  border-radius: 4px;
+  color: #2c5aa0;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.workbench-help-button:hover {
+  background: #2c5aa0;
+  color: #fff;
+}
+
 .gene-list-workbench-page .page-description {
   color: #4b5563;
   font-size: 1rem;
@@ -394,4 +423,64 @@
   .workbench-tab {
     padding: 8px 10px;
   }
+}
+
+/* Mode bar wraps with eight list sources */
+.workbench-mode {
+  flex-wrap: wrap;
+}
+
+.workbench-settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin: 8px 0 12px;
+  font-size: 0.92em;
+  color: #374151;
+}
+
+.workbench-inline-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.workbench-inline-label select {
+  padding: 4px 6px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+}
+
+.workbench-background {
+  flex-basis: 100%;
+}
+
+.workbench-background label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.workbench-background textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: monospace;
+  padding: 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+}
+
+.workbench-term-table td.workbench-term-name {
+  white-space: normal;
+  min-width: 200px;
+}
+
+.workbench-term-table td:last-child {
+  white-space: normal;
+  min-width: 260px;
+}
+
+.workbench-term-genes .workbench-text-btn {
+  margin-left: 6px;
 }

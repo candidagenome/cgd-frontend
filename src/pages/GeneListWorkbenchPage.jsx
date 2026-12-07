@@ -8,7 +8,12 @@ import batchDownloadApi from '../api/batchDownloadApi';
 import goApi from '../api/goApi';
 import { phenotypeApi } from '../api/phenotypeApi';
 import { searchApi } from '../api/searchApi';
+import { geneListApi } from '../api/geneListApi';
+import { goSlimMapperApi } from '../api/goSlimMapperApi';
+import { virulenceFactorApi } from '../api/virulenceFactorApi';
 import EnrichmentResultsPanel from '../components/locus/EnrichmentResultsPanel';
+import TermEnrichmentResults from '../components/geneList/TermEnrichmentResults';
+import GeneListNetwork from '../components/geneList/GeneListNetwork';
 import MultiGeneHeatmap from '../components/locus/MultiGeneHeatmap';
 import '../components/locus/LocusComponents.css';
 import './GeneListWorkbenchPage.css';
@@ -32,15 +37,35 @@ const MAX_HEATMAP_GENES = 50;
 // 10000); if that is out of date the server reads live and allows 200
 const MAX_MATRIX_GENES = 10000;
 
-const ENRICHMENT_PARAMS = {
-  p_value_cutoff: 0.05,
-  correction_method: 'bh',
-  min_genes_in_term: 2,
-};
+// Every enrichment: Benjamini-Hochberg FDR at the chosen cutoff, 2+ genes per term
+const ENRICHMENT_BASE = { correction_method: 'bh', min_genes_in_term: 2 };
+const FDR_CUTOFFS = [0.01, 0.05, 0.1, 0.2];
+
+const REGULATION_EVIDENCE = [
+  { value: 'any', label: 'Any evidence' },
+  { value: 'binding', label: 'DNA binding' },
+  { value: 'expression', label: 'Expression' },
+];
+
+// Ways to build a list, in the mode bar
+const LIST_SOURCES = [
+  ['paste', 'Paste genes'],
+  ['go', 'GO term'],
+  ['goslim', 'GO Slim'],
+  ['phenotype', 'Phenotype'],
+  ['regulator', 'Regulator targets'],
+  ['domain', 'Protein domain'],
+  ['coexpression', 'Co-expressed genes'],
+  ['virulence', 'Virulence category'],
+  ['paper', 'Paper'],
+];
 
 const TABS = [
   { key: 'go', label: 'GO Enrichment' },
   { key: 'phenotype', label: 'Phenotype Enrichment' },
+  { key: 'regulators', label: 'Regulators' },
+  { key: 'domains', label: 'Protein Domains' },
+  { key: 'network', label: 'Network' },
   { key: 'expression', label: 'Expression' },
   { key: 'orthologs', label: 'Orthologs' },
   { key: 'download', label: 'Download' },
@@ -54,6 +79,10 @@ const DOWNLOAD_TYPES = [
   { value: 'go', label: 'GO annotations (GAF)' },
   { value: 'phenotype', label: 'Phenotype data (TSV)' },
   { value: 'ortholog', label: 'Ortholog data (TSV)' },
+  { value: 'interaction', label: 'Interactions (TSV)' },
+  { value: 'regulation', label: 'Regulators of each gene (TSV)' },
+  { value: 'literature', label: 'Literature Guide papers (TSV)' },
+  { value: 'domain', label: 'Protein domains (TSV)' },
 ];
 
 const EXAMPLE_GENES = 'ALS3\nHWP1\nECE1\nSAP5\nHYR1\nIHD1\nRBT1\nRBT4\nEFG1\nUME6\nBRG1\nTEC1\nNRG1\nHGC1';
@@ -61,6 +90,9 @@ const EXAMPLE_GENES = 'ALS3\nHWP1\nECE1\nSAP5\nHYR1\nIHD1\nRBT1\nRBT4\nEFG1\nUME
 const EMPTY_RESULT = { loading: false, data: null, error: null };
 
 const GOID_PATTERN = /^GO:\d{7}$/i;
+const INTERPRO_PATTERN = /^IPR\d{6}$/i;
+const COEXPRESSION_TOPS = [10, 25, 50, 100];
+const GO_ASPECTS = [['P', 'Biological process'], ['F', 'Molecular function'], ['C', 'Cellular component']];
 
 // Phenotype qualifiers (CV 'qualifier'); '' = any except "normal" results,
 // ANY_QUALIFIER = every annotation including "normal"
@@ -149,6 +181,16 @@ const GeneListWorkbenchPage = () => {
   const [exprResult, setExprResult] = useState(EMPTY_RESULT);
   const [matrixDownloading, setMatrixDownloading] = useState(false);
   const [orthoResult, setOrthoResult] = useState(EMPTY_RESULT);
+  const [regResult, setRegResult] = useState(EMPTY_RESULT);
+  const [domainResult, setDomainResult] = useState(EMPTY_RESULT);
+  const [regEvidence, setRegEvidence] = useState('any');
+
+  // Enrichment settings, shared by every enrichment tab: FDR cutoff and an
+  // optional custom background (applied with its button)
+  const [fdrCutoff, setFdrCutoff] = useState(0.05);
+  const [showBackground, setShowBackground] = useState(false);
+  const [backgroundText, setBackgroundText] = useState('');
+  const [background, setBackground] = useState(null);
 
   const [downloadTypes, setDownloadTypes] = useState(['coords', 'protein']);
   const [downloading, setDownloading] = useState(false);
@@ -157,7 +199,13 @@ const GeneListWorkbenchPage = () => {
   // Build the list from a GO term (and its descendants) instead of pasting
   const goParam = searchParams.get('go');
   const phenotypeParam = searchParams.get('phenotype');
-  const [inputMode, setInputMode] = useState(goParam ? 'go' : phenotypeParam ? 'phenotype' : 'paste');
+  const regulatorParam = searchParams.get('regulator');
+  const domainParam = searchParams.get('domain');
+  const pmidParam = searchParams.get('pmid');
+  const coexpressedParam = searchParams.get('coexpressed');
+  const [inputMode, setInputMode] = useState(
+    goParam ? 'go' : phenotypeParam ? 'phenotype' : regulatorParam ? 'regulator'
+      : domainParam ? 'domain' : pmidParam ? 'paper' : coexpressedParam ? 'coexpression' : 'paste');
   const [goQuery, setGoQuery] = useState(goParam || '');
   const [goSuggestions, setGoSuggestions] = useState([]);
   const [goTerm, setGoTerm] = useState(goParam ? { id: goParam.toUpperCase(), name: '' } : null);
@@ -171,6 +219,25 @@ const GeneListWorkbenchPage = () => {
   const [phenoTerm, setPhenoTerm] = useState(phenotypeParam || '');
   const [phenoDescendants, setPhenoDescendants] = useState(searchParams.get('descendants') !== '0');
   const [phenoQualifier, setPhenoQualifier] = useState(searchParams.get('qualifier') || '');
+
+  // ... or from a regulator's targets, a protein domain, a GO Slim term, a
+  // virulence category or a paper
+  const [regulatorOptions, setRegulatorOptions] = useState(null);
+  const [regulator, setRegulator] = useState(regulatorParam || '');
+  const [sourceEvidence, setSourceEvidence] = useState(searchParams.get('evidence') || 'any');
+  const [domainQuery, setDomainQuery] = useState(domainParam || '');
+  const [domainSuggestions, setDomainSuggestions] = useState([]);
+  const [domainTerm, setDomainTerm] = useState(domainParam ? { id: domainParam.toUpperCase(), name: '' } : null);
+  const [slimTerms, setSlimTerms] = useState(null);
+  const [slimGoid, setSlimGoid] = useState('');
+  const [virulenceCategories, setVirulenceCategories] = useState(null);
+  const [virulenceCategory, setVirulenceCategory] = useState('');
+  const [pmid, setPmid] = useState(pmidParam || '');
+  const [coexGene, setCoexGene] = useState(coexpressedParam || '');
+  const [coexTop, setCoexTop] = useState(() => {
+    const top = parseInt(searchParams.get('top'), 10);
+    return COEXPRESSION_TOPS.includes(top) ? top : 25;
+  });
 
   const inputGenes = useMemo(() => parseGeneList(inputText), [inputText]);
 
@@ -199,6 +266,8 @@ const GeneListWorkbenchPage = () => {
       setPhenoResult(EMPTY_RESULT);
       setExprResult(EMPTY_RESULT);
       setOrthoResult(EMPTY_RESULT);
+      setRegResult(EMPTY_RESULT);
+      setDomainResult(EMPTY_RESULT);
       setDownloadError(null);
       if (result.found.length === 0) {
         setGeneSet(null);
@@ -227,25 +296,31 @@ const GeneListWorkbenchPage = () => {
 
   // Fetch the term's genes in the selected organism, show them in the paste
   // box (so the list can be edited and re-run), and analyze them
-  const loadGoTermGenes = async (term) => {
+  const loadGoTermGenes = async (term, { slim = false } = {}) => {
     setGoLoading(true);
     setValidationError(null);
     try {
-      const data = await goApi.getGoTermGenes(term.id, organismNo, { includeDescendants, includeComputational });
+      // A GO Slim term stands for everything below it
+      const data = await goApi.getGoTermGenes(term.id, organismNo, {
+        includeDescendants: slim || includeDescendants,
+        includeComputational,
+      });
       const label = `${data.go_term} (${data.goid})`;
-      setGoTerm({ id: data.goid, name: data.go_term });
-      setGoQuery(label);
+      if (!slim) {
+        setGoTerm({ id: data.goid, name: data.go_term });
+        setGoQuery(label);
+      }
       if (data.genes.length === 0) {
         const orgName = ORGANISMS.find(o => o.no === organismNo)?.name;
         setValidationError(`No ${orgName} genes are annotated to ${label}`
-          + `${includeDescendants ? ' or its descendants' : ''}.`);
+          + `${data.include_descendants ? ' or its descendants' : ''}.`);
         return;
       }
       const names = data.genes.map(g => g.feature_name);
       setInputText(names.join('\n'));
       await analyzeGenes(names, {
         label,
-        relation: 'annotated to',
+        relation: slim ? 'annotated to the GO Slim term' : 'annotated to',
         url: `/go/${data.goid}`,
         includeDescendants: data.include_descendants,
         termCount: data.term_count,
@@ -291,6 +366,184 @@ const GeneListWorkbenchPage = () => {
     }
   };
 
+  // Fetch a list source's genes ({ genes: [{ feature_name }] }), show them in
+  // the paste box and analyze them; describe(data) gives the source line for
+  // the summary and the message when there are no genes
+  const loadSourceGenes = async (fetchGenes, describe, failMessage) => {
+    setGoLoading(true);
+    setValidationError(null);
+    try {
+      const data = await fetchGenes();
+      const { source, emptyMessage } = describe(data);
+      const names = data.genes.map(g => g.feature_name);
+      if (names.length === 0) {
+        setValidationError(emptyMessage);
+        return;
+      }
+      setInputText(names.join('\n'));
+      await analyzeGenes(names, source);
+    } catch (err) {
+      setValidationError(errorMessage(err, failMessage));
+    } finally {
+      setGoLoading(false);
+    }
+  };
+
+  const orgName = ORGANISMS.find(o => o.no === organismNo)?.name;
+  const evidenceLabel = (value) => (value === 'binding' ? ' (DNA binding evidence)'
+    : value === 'expression' ? ' (expression evidence)' : '');
+
+  const loadRegulatorTargets = (name) => loadSourceGenes(
+    () => geneListApi.getRegulatorTargets(name, organismNo, sourceEvidence),
+    (data) => ({
+      source: {
+        label: data.term_name,
+        relation: 'regulated by',
+        url: `/locus/${data.term_id}`,
+        qualifier: evidenceLabel(sourceEvidence).trim().replace(/[()]/g, '') || null,
+      },
+      emptyMessage: `${data.term_name} has no documented ${orgName} targets${evidenceLabel(sourceEvidence)}.`,
+    }),
+    'Loading the regulator\'s targets failed.',
+  );
+
+  const loadDomainGenes = (accession) => loadSourceGenes(
+    () => geneListApi.getDomainGenes(accession, organismNo),
+    (data) => {
+      setDomainTerm({ id: data.term_id, name: data.term_name });
+      setDomainQuery(`${data.term_name} (${data.term_id})`);
+      return {
+        source: {
+          label: `${data.term_name} (${data.term_id})`,
+          relation: 'with the protein domain',
+          href: `https://www.ebi.ac.uk/interpro/entry/InterPro/${data.term_id}/`,
+        },
+        emptyMessage: `No ${orgName} genes have ${data.term_id}.`,
+      };
+    },
+    'Loading genes for the protein domain failed.',
+  );
+
+  const loadPaperGenes = (id) => loadSourceGenes(
+    () => geneListApi.getPaperGenes(id, organismNo),
+    (data) => ({
+      source: { label: data.term_name, relation: 'in the Literature Guide for', url: `/reference/${data.term_id}` },
+      emptyMessage: `The Literature Guide lists no ${orgName} genes for PMID ${data.term_id}.`,
+    }),
+    'Loading genes for the paper failed.',
+  );
+
+  const loadCoexpressedGenes = (gene) => loadSourceGenes(
+    () => geneListApi.getCoexpressedGenes(gene, organismNo, coexTop),
+    (data) => ({
+      source: {
+        label: data.term_name,
+        relation: 'co-expressed with',
+        url: `/locus/${data.term_id}`,
+        qualifier: `its ${data.genes.length - 1} most co-expressed genes across RNA-seq studies, plus ${data.term_name}`,
+      },
+      emptyMessage: `No co-expressed genes were found for ${data.term_name}.`,
+    }),
+    'Loading co-expressed genes failed.',
+  );
+
+  const loadVirulenceGenes = (key) => {
+    const category = (virulenceCategories || []).find(c => c.key === key);
+    const abbrev = ORGANISMS.find(o => o.no === organismNo)?.abbrev;
+    return loadSourceGenes(
+      async () => {
+        const data = await virulenceFactorApi.getFactors({ categories: [key], organisms: [abbrev], page_size: 5000 });
+        return { genes: data.items || [] };
+      },
+      () => ({
+        source: {
+          label: category?.name || key,
+          relation: 'in the virulence factor category',
+          url: `/virulence-factor-browser?categories=${encodeURIComponent(key)}&organism=${abbrev}`,
+        },
+        emptyMessage: `No ${orgName} genes are in the virulence factor category ${category?.name || key}.`,
+      }),
+      'Loading the virulence factor category failed.',
+    );
+  };
+
+  // Each source's "Get genes" action and whether it has what it needs
+  const sourceActions = {
+    go: [() => loadGoTermGenes(goTerm), !!goTerm],
+    goslim: [() => loadGoTermGenes({ id: slimGoid }, { slim: true }), !!slimGoid],
+    phenotype: [() => loadPhenotypeGenes(phenoTerm), !!phenoTerm],
+    regulator: [() => loadRegulatorTargets(regulator), !!regulator],
+    domain: [() => loadDomainGenes(domainTerm?.id), !!domainTerm],
+    virulence: [() => loadVirulenceGenes(virulenceCategory), !!virulenceCategory],
+    paper: [() => loadPaperGenes(pmid.trim()), /^\d+$/.test(pmid.trim())],
+    coexpression: [() => loadCoexpressedGenes(coexGene.trim()), coexGene.trim().length > 0],
+  };
+
+  // The regulators of the organism (with target counts for the evidence kind)
+  useEffect(() => {
+    if (inputMode !== 'regulator') return undefined;
+    let cancelled = false;
+    setRegulatorOptions(null);
+    geneListApi.listRegulators(organismNo, sourceEvidence)
+      .then(data => { if (!cancelled) setRegulatorOptions(data.terms); })
+      .catch(err => { if (!cancelled) setValidationError(errorMessage(err, 'Loading regulators failed.')); });
+    return () => { cancelled = true; };
+  }, [inputMode, organismNo, sourceEvidence]);
+
+  // The Candida GO-Slim terms of the three aspects
+  useEffect(() => {
+    if (inputMode !== 'goslim' || slimTerms) return;
+    goSlimMapperApi.getSlimSets()
+      .then(sets => {
+        const setName = sets[0]?.go_set_name;
+        return Promise.all(GO_ASPECTS.map(([aspect]) => goSlimMapperApi.getSlimTerms(setName, aspect)));
+      })
+      .then(details => setSlimTerms(details.map(d => ({ aspect: d.go_aspect, terms: d.terms }))))
+      .catch(err => setValidationError(errorMessage(err, 'Loading GO Slim terms failed.')));
+  }, [inputMode, slimTerms]);
+
+  useEffect(() => {
+    if (inputMode !== 'virulence' || virulenceCategories) return;
+    virulenceFactorApi.getCategories()
+      .then(data => setVirulenceCategories(data.categories || []))
+      .catch(err => setValidationError(errorMessage(err, 'Loading virulence categories failed.')));
+  }, [inputMode, virulenceCategories]);
+
+  // Domain suggestions while typing (an InterPro accession is used as typed)
+  useEffect(() => {
+    const query = domainQuery.trim();
+    if (inputMode !== 'domain' || query.length < 3 || INTERPRO_PATTERN.test(query)
+        || (domainTerm && query === `${domainTerm.name} (${domainTerm.id})`)) {
+      setDomainSuggestions([]);
+      return undefined;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const data = await geneListApi.searchDomains(query, organismNo);
+        if (!cancelled) setDomainSuggestions(data.terms);
+      } catch {
+        if (!cancelled) setDomainSuggestions([]);
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [domainQuery, inputMode, domainTerm, organismNo]);
+
+  const handleDomainQueryChange = (value) => {
+    setDomainQuery(value);
+    const id = value.trim().toUpperCase();
+    setDomainTerm(INTERPRO_PATTERN.test(id) ? { id, name: '' } : null);
+  };
+
+  const selectDomainSuggestion = (suggestion) => {
+    setDomainTerm({ id: suggestion.term_id, name: suggestion.term_name });
+    setDomainQuery(`${suggestion.term_name} (${suggestion.term_id})`);
+    setDomainSuggestions([]);
+  };
+
   // The phenotype term list, loaded the first time that mode is opened
   useEffect(() => {
     if (inputMode !== 'phenotype' || observableOptions) return;
@@ -306,6 +559,11 @@ const GeneListWorkbenchPage = () => {
     autoLoaded.current = true;
     if (goTerm && inputMode === 'go') loadGoTermGenes(goTerm);
     if (phenoTerm && inputMode === 'phenotype') loadPhenotypeGenes(phenoTerm);
+    // ... a locus or regulator page (?regulator=), a domain (?domain=IPR...) or a paper (?pmid=)
+    if (regulator && inputMode === 'regulator') loadRegulatorTargets(regulator);
+    if (domainTerm && inputMode === 'domain') loadDomainGenes(domainTerm.id);
+    if (pmid && inputMode === 'paper') loadPaperGenes(pmid);
+    if (coexGene && inputMode === 'coexpression') loadCoexpressedGenes(coexGene);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -357,6 +615,22 @@ const GeneListWorkbenchPage = () => {
     setGoSuggestions([]);
   };
 
+  const enrichmentParams = useMemo(() => ({
+    ...ENRICHMENT_BASE,
+    p_value_cutoff: fdrCutoff,
+    ...(background ? { background_genes: background } : {}),
+  }), [fdrCutoff, background]);
+
+  // New settings: every enrichment runs again when its tab is next shown
+  useEffect(() => {
+    setGoResult(EMPTY_RESULT);
+    setPhenoResult(EMPTY_RESULT);
+    setRegResult(EMPTY_RESULT);
+    setDomainResult(EMPTY_RESULT);
+  }, [enrichmentParams]);
+
+  useEffect(() => setRegResult(EMPTY_RESULT), [regEvidence]);
+
   const runGo = useCallback(async () => {
     setGoResult({ loading: true, data: null, error: null });
     try {
@@ -364,13 +638,13 @@ const GeneListWorkbenchPage = () => {
         genes: geneNames,
         organism_no: geneSet.organismNo,
         ontology: 'all',
-        ...ENRICHMENT_PARAMS,
+        ...enrichmentParams,
       });
       setGoResult({ loading: false, data, error: null });
     } catch (err) {
       setGoResult({ loading: false, data: null, error: errorMessage(err, 'GO enrichment failed.') });
     }
-  }, [geneNames, geneSet]);
+  }, [geneNames, geneSet, enrichmentParams]);
 
   const runPhenotype = useCallback(async () => {
     setPhenoResult({ loading: true, data: null, error: null });
@@ -378,13 +652,42 @@ const GeneListWorkbenchPage = () => {
       const data = await phenotypeEnrichmentApi.runAnalysis({
         genes: geneNames,
         organism_no: geneSet.organismNo,
-        ...ENRICHMENT_PARAMS,
+        ...enrichmentParams,
       });
       setPhenoResult({ loading: false, data, error: null });
     } catch (err) {
       setPhenoResult({ loading: false, data: null, error: errorMessage(err, 'Phenotype enrichment failed.') });
     }
-  }, [geneNames, geneSet]);
+  }, [geneNames, geneSet, enrichmentParams]);
+
+  const runRegulators = useCallback(async () => {
+    setRegResult({ loading: true, data: null, error: null });
+    try {
+      const data = await geneListApi.regulatorEnrichment({
+        genes: geneNames,
+        organism_no: geneSet.organismNo,
+        evidence: regEvidence,
+        ...enrichmentParams,
+      });
+      setRegResult({ loading: false, data, error: null });
+    } catch (err) {
+      setRegResult({ loading: false, data: null, error: errorMessage(err, 'Regulator enrichment failed.') });
+    }
+  }, [geneNames, geneSet, enrichmentParams, regEvidence]);
+
+  const runDomains = useCallback(async () => {
+    setDomainResult({ loading: true, data: null, error: null });
+    try {
+      const data = await geneListApi.domainEnrichment({
+        genes: geneNames,
+        organism_no: geneSet.organismNo,
+        ...enrichmentParams,
+      });
+      setDomainResult({ loading: false, data, error: null });
+    } catch (err) {
+      setDomainResult({ loading: false, data: null, error: errorMessage(err, 'Protein domain enrichment failed.') });
+    }
+  }, [geneNames, geneSet, enrichmentParams]);
 
   const runExpression = useCallback(async () => {
     setExprResult({ loading: true, data: null, error: null });
@@ -427,10 +730,17 @@ const GeneListWorkbenchPage = () => {
     const pending = (r) => !r.loading && !r.data && !r.error;
     if (activeTab === 'go' && pending(goResult)) runGo();
     if (activeTab === 'phenotype' && pending(phenoResult)) runPhenotype();
+    if (activeTab === 'regulators' && pending(regResult)) runRegulators();
+    if (activeTab === 'domains' && pending(domainResult)) runDomains();
     if (activeTab === 'expression' && pending(exprResult)) runExpression();
     if (activeTab === 'orthologs' && pending(orthoResult)) runOrthologs();
-  }, [activeTab, geneSet, goResult, phenoResult, exprResult, orthoResult,
-    runGo, runPhenotype, runExpression, runOrthologs]);
+  }, [activeTab, geneSet, goResult, phenoResult, regResult, domainResult, exprResult, orthoResult,
+    runGo, runPhenotype, runRegulators, runDomains, runExpression, runOrthologs]);
+
+  const applyBackground = () => {
+    const genes = parseGeneList(backgroundText);
+    setBackground(genes.length > 0 ? genes : null);
+  };
 
   // Hand the list to GO Term Finder / Batch Download for their full options
   const handOffGeneList = () => {
@@ -656,6 +966,52 @@ const GeneListWorkbenchPage = () => {
     </div>
   );
 
+  const settingsCaption = (noun) => `Benjamini-Hochberg FDR ≤ ${fdrCutoff}, at least 2 genes per ${noun}; `
+    + `background: ${background ? `your list of ${background.length} genes` : 'the whole genome'}.`;
+
+  const renderSettings = () => (
+    <div className="workbench-settings">
+      <label htmlFor="workbench-fdr" className="workbench-inline-label">
+        Enrichment FDR cutoff
+        <select id="workbench-fdr" value={fdrCutoff} onChange={(e) => setFdrCutoff(parseFloat(e.target.value))}>
+          {FDR_CUTOFFS.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </label>
+      <span>
+        Background: {background ? `custom list of ${background.length} genes` : 'whole genome'}
+        {' '}
+        <button type="button" className="workbench-text-btn" onClick={() => setShowBackground(v => !v)}>
+          {showBackground ? 'hide' : 'use a custom background'}
+        </button>
+        {background && (
+          <button type="button" className="workbench-text-btn" onClick={() => setBackground(null)}>
+            use the whole genome
+          </button>
+        )}
+      </span>
+      {showBackground && (
+        <div className="workbench-background">
+          <label htmlFor="workbench-background-genes">
+            Background genes <span className="workbench-hint">(for example every gene detected in your experiment)</span>
+          </label>
+          <textarea
+            id="workbench-background-genes"
+            value={backgroundText}
+            onChange={(e) => setBackgroundText(e.target.value)}
+            rows={4}
+          />
+          <div className="workbench-tab-actions">
+            <span>{parseGeneList(backgroundText).length} unique entries</span>
+            <button type="button" className="workbench-secondary-btn" onClick={applyBackground}
+              disabled={parseGeneList(backgroundText).length === 0}>
+              Apply background
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   const renderTab = () => {
     switch (activeTab) {
       case 'go':
@@ -670,7 +1026,7 @@ const GeneListWorkbenchPage = () => {
               onRetry={runGo}
             />
             <div className="workbench-tab-actions">
-              <span>Benjamini-Hochberg corrected p &lt; 0.05, at least 2 genes per term.</span>
+              <span>{settingsCaption('term')}</span>
               <Link to="/help/enrichment-methodology#go-enrichment" className="workbench-link">
                 How is this calculated?
               </Link>
@@ -692,13 +1048,70 @@ const GeneListWorkbenchPage = () => {
               onRetry={runPhenotype}
             />
             <div className="workbench-tab-actions">
-              <span>Benjamini-Hochberg corrected p &lt; 0.05, at least 2 genes per phenotype.</span>
+              <span>{settingsCaption('phenotype')}</span>
               <Link to="/help/enrichment-methodology#phenotype-enrichment" className="workbench-link">
                 How is this calculated?
               </Link>
             </div>
           </>
         );
+      case 'regulators':
+        return (
+          <>
+            <div className="workbench-tab-actions">
+              <label htmlFor="workbench-reg-evidence" className="workbench-inline-label">
+                Count associations with
+                <select id="workbench-reg-evidence" value={regEvidence} onChange={(e) => setRegEvidence(e.target.value)}>
+                  {REGULATION_EVIDENCE.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </label>
+            </div>
+            <TermEnrichmentResults
+              result={regResult}
+              noun="regulator"
+              annotated={regEvidence === 'binding' ? 'a regulator with DNA-binding evidence'
+                : regEvidence === 'expression' ? 'a regulator with expression evidence'
+                  : 'a documented regulator (any evidence)'}
+              testedRule="those with at least 2 list genes among their targets"
+              helpLink="/help/enrichment-methodology#regulator-enrichment"
+              termHeader="Regulator"
+              filename="gene_list_regulators.tsv"
+              termLink={(t) => <Link to={`/locus/${t.term_id}`}>{t.term_name}</Link>}
+            />
+            <div className="workbench-tab-actions">
+              <span>
+                {settingsCaption('regulator')} Regulatory associations from PathoYeastract and CGD curation;
+                predicted (consensus-site) targets are not counted.
+              </span>
+            </div>
+          </>
+        );
+      case 'domains':
+        return (
+          <>
+            <TermEnrichmentResults
+              result={domainResult}
+              noun="protein domain"
+              annotated="an InterPro domain"
+              testedRule="those found in at least 2 list genes"
+              helpLink="/help/enrichment-methodology#domain-enrichment"
+              termHeader="InterPro domain"
+              filename="gene_list_protein_domains.tsv"
+              termLink={(t) => (
+                <>
+                  <a href={`https://www.ebi.ac.uk/interpro/entry/InterPro/${t.term_id}/`}
+                    target="_blank" rel="noopener noreferrer">{t.term_id}</a>
+                  {' '}{t.term_name}
+                </>
+              )}
+            />
+            <div className="workbench-tab-actions">
+              <span>{settingsCaption('domain')}</span>
+            </div>
+          </>
+        );
+      case 'network':
+        return <GeneListNetwork genes={geneNames} organismNo={geneSet.organismNo} />;
       case 'expression':
         return renderExpression();
       case 'orthologs':
@@ -713,16 +1126,24 @@ const GeneListWorkbenchPage = () => {
   return (
     <div className="gene-list-workbench-page">
       <div className="page-header">
-        <h1>Gene List Workbench</h1>
+        <div className="workbench-title-row">
+          <h1>Gene List Workbench</h1>
+          <span className="workbench-help-links">
+            <Link to="/help/gene-list-workbench" className="workbench-help-button">Help</Link>
+            <Link to="/help/enrichment-methodology" className="workbench-link">Enrichment methodology</Link>
+          </span>
+        </div>
         <p className="page-description">
-          Paste a list of genes, for example hits from an RNA-seq or screening experiment, or build one
-          from a GO term or a phenotype and their descendants, to see enriched GO terms and phenotypes, expression across
-          RNA-seq studies, orthologs in other species, and to download data for the whole list.
+          Paste a list of genes, for example hits from an RNA-seq or screening experiment, or build one from a GO
+          term, a phenotype, a regulator&apos;s targets, a protein domain, a gene&apos;s co-expressed genes, a virulence
+          category or a paper, to see enriched GO terms, phenotypes, regulators and protein domains, a network of how
+          the genes are connected, expression across RNA-seq studies, orthologs in other species, and to download data
+          for the whole list.
         </p>
       </div>
 
       <div className="workbench-mode" role="tablist" aria-label="Gene list source">
-        {[['paste', 'Paste genes'], ['go', 'From a GO term'], ['phenotype', 'From a phenotype']].map(([mode, label]) => (
+        {LIST_SOURCES.map(([mode, label]) => (
           <button
             key={mode}
             type="button"
@@ -737,7 +1158,163 @@ const GeneListWorkbenchPage = () => {
       </div>
 
       <div className="workbench-input">
-        {inputMode === 'phenotype' ? (
+        {inputMode === 'regulator' ? (
+          <div className="workbench-input-main">
+            <label htmlFor="workbench-regulator">
+              Regulator <span className="workbench-hint">(documented targets in parentheses)</span>
+            </label>
+            <select
+              id="workbench-regulator"
+              className="workbench-phenotype-select"
+              value={regulator}
+              onChange={(e) => setRegulator(e.target.value)}
+              disabled={!regulatorOptions}
+            >
+              <option value="">{regulatorOptions ? 'Choose a regulator...' : 'Loading regulators...'}</option>
+              {!regulatorOptions && regulator && <option value={regulator}>{regulator}</option>}
+              {(regulatorOptions || []).map(r => (
+                <option key={r.term_id} value={r.term_id}>
+                  {r.term_name}{r.term_name !== r.term_id ? ` / ${r.term_id}` : ''} ({r.gene_count})
+                </option>
+              ))}
+            </select>
+            <div className="workbench-go-options">
+              <label htmlFor="workbench-source-evidence" className="workbench-qualifier">
+                Evidence
+                <select id="workbench-source-evidence" value={sourceEvidence}
+                  onChange={(e) => setSourceEvidence(e.target.value)}>
+                  {REGULATION_EVIDENCE.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </label>
+            </div>
+            <p className="workbench-hint">
+              Targets documented in PathoYeastract or curated by CGD. The genes are loaded into the paste box, so
+              you can edit the list and re-run it.
+            </p>
+          </div>
+        ) : inputMode === 'domain' ? (
+          <div className="workbench-input-main">
+            <label htmlFor="workbench-domain">
+              Protein domain <span className="workbench-hint">(InterPro name or accession)</span>
+            </label>
+            <div className="workbench-go-search">
+              <input
+                id="workbench-domain"
+                type="text"
+                value={domainQuery}
+                onChange={(e) => handleDomainQueryChange(e.target.value)}
+                placeholder="e.g. zinc finger or IPR001138"
+                autoComplete="off"
+              />
+              {domainSuggestions.length > 0 && (
+                <ul className="workbench-go-suggestions" role="listbox">
+                  {domainSuggestions.map(sug => (
+                    <li key={sug.term_id}>
+                      <button type="button" onClick={() => selectDomainSuggestion(sug)}>
+                        <span>{sug.term_name}</span>
+                        <span className="workbench-go-id">{sug.term_id} &middot; {sug.gene_count} genes</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <p className="workbench-hint">
+              The genes are loaded into the paste box, so you can edit the list and re-run it.
+            </p>
+          </div>
+        ) : inputMode === 'goslim' ? (
+          <div className="workbench-input-main">
+            <label htmlFor="workbench-goslim">
+              GO Slim term <span className="workbench-hint">(Candida GO-Slim; genes annotated to the term or below it)</span>
+            </label>
+            <select
+              id="workbench-goslim"
+              className="workbench-phenotype-select"
+              value={slimGoid}
+              onChange={(e) => setSlimGoid(e.target.value)}
+              disabled={!slimTerms}
+            >
+              <option value="">{slimTerms ? 'Choose a GO Slim term...' : 'Loading GO Slim terms...'}</option>
+              {(slimTerms || []).map(group => (
+                <optgroup key={group.aspect} label={GO_ASPECTS.find(([a]) => a === group.aspect)?.[1]}>
+                  {group.terms.map(t => <option key={t.goid} value={t.goid}>{t.go_term}</option>)}
+                </optgroup>
+              ))}
+            </select>
+            <div className="workbench-go-options">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={includeComputational}
+                  onChange={(e) => setIncludeComputational(e.target.checked)}
+                />
+                Include computational annotations
+              </label>
+            </div>
+          </div>
+        ) : inputMode === 'virulence' ? (
+          <div className="workbench-input-main">
+            <label htmlFor="workbench-virulence">Virulence factor category</label>
+            <select
+              id="workbench-virulence"
+              className="workbench-phenotype-select"
+              value={virulenceCategory}
+              onChange={(e) => setVirulenceCategory(e.target.value)}
+              disabled={!virulenceCategories}
+            >
+              <option value="">{virulenceCategories ? 'Choose a category...' : 'Loading categories...'}</option>
+              {(virulenceCategories || []).map(c => <option key={c.key} value={c.key}>{c.name}</option>)}
+            </select>
+            <p className="workbench-hint">
+              Genes of the selected organism in the <Link to="/virulence-factor-browser">Virulence Factor
+              Browser</Link> category.
+            </p>
+          </div>
+        ) : inputMode === 'coexpression' ? (
+          <div className="workbench-input-main">
+            <label htmlFor="workbench-coex">
+              Gene <span className="workbench-hint">(gene name or systematic name)</span>
+            </label>
+            <div className="workbench-go-search">
+              <input
+                id="workbench-coex"
+                type="text"
+                value={coexGene}
+                onChange={(e) => setCoexGene(e.target.value)}
+                placeholder="e.g. HWP1"
+              />
+            </div>
+            <div className="workbench-go-options">
+              <label htmlFor="workbench-coex-top" className="workbench-qualifier">
+                How many co-expressed genes
+                <select id="workbench-coex-top" value={coexTop} onChange={(e) => setCoexTop(parseInt(e.target.value, 10))}>
+                  {COEXPRESSION_TOPS.map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
+            </div>
+            <p className="workbench-hint">
+              The gene and the genes whose expression changes most like it across CGD&apos;s RNA-seq studies
+              (C. albicans, C. auris, C. glabrata and C. parapsilosis).
+            </p>
+          </div>
+        ) : inputMode === 'paper' ? (
+          <div className="workbench-input-main">
+            <label htmlFor="workbench-pmid">
+              Paper <span className="workbench-hint">(PubMed ID; genes the CGD Literature Guide links to it)</span>
+            </label>
+            <div className="workbench-go-search">
+              <input
+                id="workbench-pmid"
+                type="text"
+                inputMode="numeric"
+                value={pmid}
+                onChange={(e) => setPmid(e.target.value)}
+                placeholder="e.g. 12455984"
+              />
+            </div>
+          </div>
+        ) : inputMode === 'phenotype' ? (
           <div className="workbench-input-main">
             <label htmlFor="workbench-phenotype">
               Phenotype <span className="workbench-hint">(observable term; annotation counts in parentheses)</span>
@@ -867,12 +1444,12 @@ const GeneListWorkbenchPage = () => {
           >
             {ORGANISMS.map(o => <option key={o.no} value={o.no}>{o.name}</option>)}
           </select>
-          {inputMode === 'go' || inputMode === 'phenotype' ? (
+          {sourceActions[inputMode] ? (
             <button
               type="button"
               className="workbench-primary-btn"
-              onClick={() => (inputMode === 'go' ? loadGoTermGenes(goTerm) : loadPhenotypeGenes(phenoTerm))}
-              disabled={goLoading || validating || (inputMode === 'go' ? !goTerm : !phenoTerm)}
+              onClick={sourceActions[inputMode][0]}
+              disabled={goLoading || validating || !sourceActions[inputMode][1]}
             >
               {goLoading ? 'Loading genes...' : validating ? 'Checking genes...' : 'Get genes'}
             </button>
@@ -897,7 +1474,10 @@ const GeneListWorkbenchPage = () => {
             <strong>{geneSet.found.length}</strong> genes recognized in <em>{organism.name}</em>
             {geneSet.source ? (
               <>
-                {' '}{geneSet.source.relation} <Link to={geneSet.source.url}>{geneSet.source.label}</Link>
+                {' '}{geneSet.source.relation}{' '}
+                {geneSet.source.href
+                  ? <a href={geneSet.source.href} target="_blank" rel="noopener noreferrer">{geneSet.source.label}</a>
+                  : <Link to={geneSet.source.url}>{geneSet.source.label}</Link>}
                 {geneSet.source.includeDescendants && geneSet.source.termCount > 1
                   && ` or its ${geneSet.source.termCount - 1} descendant terms`}
                 {geneSet.source.qualifier && ` (${geneSet.source.qualifier})`}.
@@ -912,6 +1492,8 @@ const GeneListWorkbenchPage = () => {
               </details>
             )}
           </div>
+
+          {renderSettings()}
 
           <div className="workbench-tabs" role="tablist">
             {TABS.map(t => (
