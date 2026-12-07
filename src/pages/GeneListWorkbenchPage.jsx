@@ -1126,7 +1126,13 @@ const GeneListWorkbenchPage = () => {
   return (
     <div className="gene-list-workbench-page">
       <div className="page-header">
-        <h1>Gene List Workbench</h1>
+        <div className="workbench-title-row">
+          <h1>Gene List Workbench</h1>
+          <span className="workbench-help-links">
+            <Link to="/help/gene-list-workbench" className="workbench-help-button">Help</Link>
+            <Link to="/help/enrichment-methodology" className="workbench-link">Enrichment methodology</Link>
+          </span>
+        </div>
         <p className="page-description">
           Paste a list of genes, for example hits from an RNA-seq or screening experiment, or build one from a GO
           term, a phenotype, a regulator&apos;s targets, a protein domain, a gene&apos;s co-expressed genes, a virulence

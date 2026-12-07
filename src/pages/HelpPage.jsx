@@ -126,6 +126,18 @@ function HelpPage() {
 
         <div className="help-item">
           <h3>
+            <Link to="/help/gene-list-workbench">Gene List Workbench</Link>
+          </h3>
+          <p>
+            How to build a gene list and read its results: GO, phenotype, regulator and protein domain
+            enrichment, the gene network, co-expression, expression, orthologs and downloads. How the
+            enrichment statistics are calculated is explained on the{' '}
+            <Link to="/help/enrichment-methodology">Enrichment Methodology</Link> page.
+          </p>
+        </div>
+
+        <div className="help-item">
+          <h3>
             <Link to="/help/crispr">CRISPR Guide RNA Designer</Link>
           </h3>
           <p>

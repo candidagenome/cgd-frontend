@@ -219,6 +219,12 @@ function SiteMapPage() {
               <td>Find GO terms that are shared by a group of CGD genes.</td>
               <td className="check-icon"><Link to="/help/go-term-finder">✓</Link></td>
             </tr>
+            <tr>
+              <td><Link to="/gene-list-workbench">Gene List Workbench</Link></td>
+              <td>Analyzes a list of genes in one place: GO, phenotype, regulator and protein domain enrichment, a network of how the genes are connected, expression, orthologs and downloads.</td>
+              <td>Find what a set of CGD genes has in common, and download data for the whole list.</td>
+              <td className="check-icon"><Link to="/help/gene-list-workbench">✓</Link></td>
+            </tr>
 
             {/* Community Info */}
             <tr>

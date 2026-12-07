@@ -22,6 +22,35 @@
   color: #1a252f;
 }
 
+.workbench-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.workbench-help-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.95rem;
+}
+
+.workbench-help-button {
+  padding: 4px 14px;
+  border: 1px solid #2c5aa0;
+  border-radius: 4px;
+  color: #2c5aa0;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.workbench-help-button:hover {
+  background: #2c5aa0;
+  color: #fff;
+}
+
 .gene-list-workbench-page .page-description {
   color: #4b5563;
   font-size: 1rem;
