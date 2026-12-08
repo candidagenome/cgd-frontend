@@ -58,7 +58,7 @@ function Evidence({ claims }) {
 }
 
 /**
- * "AI-predicted function" row of the locus Summary table: annotations from AI systems, kept apart from the
+ * "AI-derived summary" row of the locus Summary table: annotations from AI systems, kept apart from the
  * curated Description and marked as AI-generated, with the claims and evidence behind each on request.
  */
 function AiAnnotationRow({ annotations }) {
@@ -67,7 +67,7 @@ function AiAnnotationRow({ annotations }) {
 
   return (
     <tr className="ai-annotation-row">
-      <th>AI-predicted function</th>
+      <th>AI-derived summary</th>
       <td>
         {annotations.map((ann) => (
           <div key={ann.set_id} className="ai-annotation">

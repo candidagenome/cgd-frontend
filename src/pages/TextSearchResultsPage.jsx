@@ -227,7 +227,7 @@ const CATEGORY_LABELS = {
   external_ids: 'External Database IDs',
   orthologs: 'C. albicans Orthologs',
   literature_topics: 'Literature Topics',
-  ai_predictions: 'AI-Predicted Functions',
+  ai_predictions: 'AI-Derived Summaries',
 };
 
 // Order in which categories are displayed
