@@ -5,6 +5,14 @@ import OrganismSelector, { getDefaultOrganism } from './OrganismSelector';
 import { renderCitationItem } from '../../utils/formatCitation.jsx';
 import './LocusComponents.css';
 
+// Readable names for experiment property types shown in the Details column
+const DETAIL_LABELS = {
+  Numerical_value: 'Numerical value',
+  virulence_model: 'Virulence model',
+  strain_name: 'Strain name',
+};
+const detailLabel = (type) => DETAIL_LABELS[type] || type;
+
 function PhenotypeDetails({ data, loading, error, selectedOrganism, onOrganismChange, orthologOrganisms = [] }) {
   const [collapsedSections, setCollapsedSections] = useState({});
   const [quickFilter, setQuickFilter] = useState('');
@@ -119,7 +127,7 @@ function PhenotypeDetails({ data, loading, error, selectedOrganism, onOrganismCh
         autoHeight: true,
         valueGetter: (params) => {
           const details = params.data.details || [];
-          return details.map((d) => `${d.property_type}: ${d.property_value}`).join(', ') || '-';
+          return details.map((d) => `${detailLabel(d.property_type)}: ${d.property_value}`).join(', ') || '-';
         },
         cellRenderer: (params) => {
           const ann = params.data;
@@ -128,7 +136,7 @@ function PhenotypeDetails({ data, loading, error, selectedOrganism, onOrganismCh
             <div>
               {ann.details.map((detail, dIdx) => (
                 <div key={dIdx}>
-                  {detail.property_type}: {detail.property_value}
+                  {detailLabel(detail.property_type)}: {detail.property_value}
                   {detail.property_description && <div>({detail.property_description})</div>}
                 </div>
               ))}
@@ -187,7 +195,7 @@ function PhenotypeDetails({ data, loading, error, selectedOrganism, onOrganismCh
         ann.phenotype?.display_name,
         ann.qualifier,
         ...(ann.chemicals || []).map(c => c.property_value),
-        ...(ann.details || []).map(d => `${d.property_type} ${d.property_value}`),
+        ...(ann.details || []).map(d => `${detailLabel(d.property_type)} ${d.property_value}`),
         ...(ann.references || []).map(r => r.display_name || r.pubmed_id || ''),
       ];
       return searchFields.some((field) => field && String(field).toLowerCase().includes(searchLower));
