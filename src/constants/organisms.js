@@ -47,6 +47,14 @@ export const EXTERNAL_REFERENCE_SPECIES = [
 ];
 
 /**
+ * S. cerevisiae S288C as offered in the locus-page organism selector. CGD holds
+ * no S. cerevisiae annotation: selecting it opens the gene's SGD ortholog on
+ * CGD's S. cerevisiae pages (/sc/locus/:sgdid), whose data is fetched live
+ * from SGD through the CGD backend (/api/sgd).
+ */
+export const SGD_ORGANISM = 'Saccharomyces cerevisiae S288C';
+
+/**
  * Species abbreviations for compact display.
  */
 export const SPECIES_ABBREV = {
@@ -57,6 +65,7 @@ export const SPECIES_ABBREV = {
   'Candida auris B8441': 'C. auris',
   'Candida glabrata CBS138': 'C. glabrata',
   'Saccharomyces cerevisiae': 'S. cerevisiae',
+  'Saccharomyces cerevisiae S288C': 'S. cerevisiae',
 };
 
 /**

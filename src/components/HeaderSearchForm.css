@@ -70,6 +70,10 @@
   background-color: #9c27b0;
 }
 
+.category-sgd_gene {
+  background-color: #696599;
+}
+
 /* Suggestion text */
 .suggestion-text {
   flex: 1;

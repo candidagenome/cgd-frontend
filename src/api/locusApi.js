@@ -109,6 +109,12 @@ export const locusApi = {
     return response.data;
   },
 
+  // Organisms with an ortholog of this locus ({organisms: [{organism, feature_name}]})
+  getOrthologOrganisms: async (name) => {
+    const response = await api.get(`/api/locus/${encodeURIComponent(name)}/ortholog_organisms`);
+    return response.data;
+  },
+
   // Search genes for synteny browser autocomplete
   searchGenesForSynteny: async (query) => {
     const response = await api.get(

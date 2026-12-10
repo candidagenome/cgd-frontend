@@ -1,0 +1,10 @@
+/* Interaction tab extras (SGD templates/interaction_network.jinja2 filter row). */
+.sgd-page .sgd-network-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+.sgd-page .sgd-network-filter label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }

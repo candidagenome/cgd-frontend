@@ -6,6 +6,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import LocusPage from './pages/LocusPage';
+import SgdLocusPage from './pages/SgdLocusPage';
 import ReferencePage from './pages/ReferencePage';
 import NewPapersThisWeekPage from './pages/NewPapersThisWeekPage';
 import GenomeWideAnalysisPapersPage from './pages/GenomeWideAnalysisPapersPage';
@@ -234,6 +235,8 @@ function App() {
           {/* Main pages */}
           <Route path="/" element={<HomePage />} />
           <Route path="/locus/:name" element={<LocusPage />} />
+          <Route path="/sc/locus/:id" element={<SgdLocusPage />} />
+          <Route path="/sc/locus/:id/:tab" element={<SgdLocusPage />} />
           <Route path="/pangenome" element={<PangenomePage />} />
           <Route path="/pangenome/:studyId" element={<PangenomePage />} />
           <Route path="/strain-variation" element={<PangenomePage section="strain_variation" />} />

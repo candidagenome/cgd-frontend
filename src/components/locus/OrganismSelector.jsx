@@ -1,11 +1,27 @@
 import React from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { SGD_ORGANISM } from '../../constants/organisms';
+import { useSgdOrtholog } from '../../contexts/SgdOrthologContext';
 import './LocusComponents.css';
 
 const DEFAULT_ORGANISM = 'Candida albicans SC5314';
 const ALL_ORGANISMS_VALUE = '__all__';
 const ORTHOLOG_PREFIX = '__ortholog__';
 const NO_ORTHOLOG_PREFIX = '__no_ortholog__';
+const SGD_ORTHOLOG_PREFIX = '__sgd__';
+
+// CGD locus tab -> CGD S. cerevisiae page tab (SGD tab paths, /sc/locus/:id/:tab)
+const CGD_TO_SGD_TAB = {
+  go: 'go',
+  phenotype: 'phenotype',
+  expression: 'expression',
+  regulation: 'regulation',
+  protein: 'protein',
+  homology: 'homology',
+  sequence: 'sequence',
+  interactions: 'interaction',
+  literature: 'literature',
+};
 
 // Consistent CGD organism list for locus pages
 const CGOB_LOCUS_ORGANISMS = [
@@ -42,6 +58,10 @@ function OrganismSelector({
 }) {
   const { name } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // S. cerevisiae S288C ortholog of this locus (from LocusPage), shown after
+  // the CGD organisms; selecting it opens the SGD-style S. cerevisiae page.
+  const sgdOrtholog = useSgdOrtholog();
 
   // Determine if we should show consistent CGOB list
   // Default: true for locus context, false for search context
@@ -96,6 +116,13 @@ function OrganismSelector({
     if (value.startsWith(ORTHOLOG_PREFIX)) {
       const featureName = value.substring(ORTHOLOG_PREFIX.length);
       navigate(`/locus/${featureName}`);
+      return;
+    }
+
+    if (value.startsWith(SGD_ORTHOLOG_PREFIX)) {
+      const sgdid = value.substring(SGD_ORTHOLOG_PREFIX.length);
+      const sgdTab = CGD_TO_SGD_TAB[searchParams.get('tab')];
+      navigate(`/sc/locus/${sgdid}${sgdTab ? `/${sgdTab}` : ''}`);
       return;
     }
 
@@ -203,6 +230,17 @@ function OrganismSelector({
               );
             }
           })}
+          {context === 'locus' && (
+            sgdOrtholog ? (
+              <option value={`${SGD_ORTHOLOG_PREFIX}${sgdOrtholog.sgdid}`}>
+                {SGD_ORGANISM}
+              </option>
+            ) : (
+              <option value={`${NO_ORTHOLOG_PREFIX}${SGD_ORGANISM}`} disabled style={{ color: '#999' }}>
+                {SGD_ORGANISM}
+              </option>
+            )
+          )}
         </select>
       </div>
     );
