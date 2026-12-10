@@ -14,6 +14,7 @@ import ExpressionDetails from '../components/locus/ExpressionDetails';
 import RegulationDetails from '../components/locus/RegulationDetails';
 import SimilarGenesDetails from '../components/locus/SimilarGenesDetails';
 import OrganismSelector, { getDefaultOrganism } from '../components/locus/OrganismSelector';
+import { SgdOrthologProvider } from '../contexts/SgdOrthologContext';
 import pangenomeApi from '../api/pangenomeApi';
 import { applySeo, buildLocusSeo } from '../utils/seo';
 import './LocusPage.css';
@@ -182,6 +183,19 @@ function LocusPage() {
         feature_name: orth.feature_name,
       }));
   }, [data.info?.results, data.info?.query_organism]);
+
+  // S. cerevisiae S288C ortholog (an SGD dbxref on the locus), offered in the
+  // organism selector; prefer the queried organism's own SGD ortholog.
+  const sgdOrthologRef = [data.info?.query_organism, ...Object.keys(data.info?.results || {})]
+    .filter(Boolean)
+    .map((org) => data.info.results[org]?.external_orthologs?.find((o) => o.source === 'SGD' && o.dbxref_id))
+    .find(Boolean);
+  const sgdOrthologId = sgdOrthologRef?.dbxref_id || null;
+  const sgdOrthologName = sgdOrthologRef?.description || null;
+  const sgdOrtholog = React.useMemo(
+    () => (sgdOrthologId ? { sgdid: sgdOrthologId, geneName: sgdOrthologName } : null),
+    [sgdOrthologId, sgdOrthologName]
+  );
 
   // Get the feature name for the currently selected organism
   // Works for both primary organisms and orthologs
@@ -578,7 +592,9 @@ function LocusPage() {
       </nav>
 
       <main className="tab-content">
-        {renderTabContent()}
+        <SgdOrthologProvider value={sgdOrtholog}>
+          {renderTabContent()}
+        </SgdOrthologProvider>
       </main>
     </div>
   );

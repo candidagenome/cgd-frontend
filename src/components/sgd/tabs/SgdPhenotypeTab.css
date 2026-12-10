@@ -1,0 +1,9 @@
+/* Phenotype overview charts (SGD phenotype_overview.js), scoped to .sgd-page */
+.sgd-page .sgd-ph-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem 2rem; }
+.sgd-page .sgd-ph-chart h4 { font-size: 1rem; margin: 0 0 0.5rem; }
+.sgd-page .sgd-ph-bars { display: grid; grid-template-columns: max-content 1fr; gap: 6px 10px; align-items: center; font-size: 0.85rem; }
+.sgd-page .sgd-ph-bar-label { text-align: right; color: #333; }
+.sgd-page .sgd-ph-bar-group { display: flex; flex-direction: column; gap: 2px; }
+.sgd-page .sgd-ph-bar-line { display: flex; align-items: center; gap: 6px; }
+.sgd-page .sgd-ph-bar { height: 12px; min-width: 2px; opacity: 0.75; border-radius: 1px; }
+.sgd-page .sgd-ph-bar-value { font-size: 0.75rem; color: #555; min-width: 1.5em; }

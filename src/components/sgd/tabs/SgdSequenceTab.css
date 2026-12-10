@@ -1,0 +1,19 @@
+/* Sequence tab extras (SGD sequence_details / _viz.scss), scoped to .sgd-page. */
+.sgd-page .sequence-viz-label { margin-top: 0; font-size: 1.05rem; }
+.sgd-page .sgd-locus-diagram { width: 100%; height: auto; background: #fff; display: block; }
+.sgd-page .sgd-locus-node polygon { fill: #aaa; }
+.sgd-page .sgd-locus-node.focus polygon { fill: #696599; }
+.sgd-page .sgd-locus-node text { font: 12px Lato, sans-serif; }
+.sgd-page .sgd-locus-node text.inside { fill: #fff; }
+.sgd-page .sgd-locus-node text.outside { fill: #333; }
+.sgd-page a:hover .sgd-locus-node polygon { opacity: 0.8; }
+.sgd-page .sgd-strand-label { font: 11px Lato, sans-serif; fill: #888; }
+.sgd-page .sgd-axis line { stroke: #888; }
+.sgd-page .sgd-axis text { font: 11px Lato, sans-serif; fill: #555; }
+
+.sgd-page .sgd-seq-select,
+.sgd-page .sgd-strain-picker select { font: inherit; padding: 2px 6px; margin: 0 6px 8px 0; }
+.sgd-page pre.sgd-seq-text { font-size: 0.85rem; max-height: 420px; }
+.sgd-page .sgd-seq-num { color: #6f6f6f; }
+.sgd-page .button[disabled] { opacity: 0.5; cursor: default; }
+.sgd-page .sgd-rna-structure { width: 600px; max-width: 100%; max-height: 600px; object-fit: contain; background: #fff; }

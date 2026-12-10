@@ -1,12 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import searchApi from '../api/searchApi';
+import sgdApi from '../api/sgdApi';
 import './HeaderSearchForm.css';
 
 /**
  * Header search form component with autocomplete suggestions.
  * Uses debouncing to avoid excessive API calls.
  */
+const SGD_SUGGESTION_LIMIT = 5;
+
 const HeaderSearchForm = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
@@ -17,21 +20,41 @@ const HeaderSearchForm = () => {
   const inputRef = useRef(null);
   const suggestionsRef = useRef(null);
   const debounceRef = useRef(null);
+  const latestQueryRef = useRef('');
 
   // Debounced fetch suggestions
   const fetchSuggestions = useCallback(async (query) => {
+    latestQueryRef.current = query;
     if (query.length < 2) {
       setSuggestions([]);
       setShowSuggestions(false);
       return;
     }
 
+    // S. cerevisiae gene suggestions from SGD, appended after CGD's own when
+    // they arrive (never delaying CGD suggestions; ignored if SGD fails).
+    const sgdPromise = sgdApi.autocomplete(query, SGD_SUGGESTION_LIMIT)
+      .then((res) => (res.results || []).map((r) => ({
+        category: 'sgd_gene',
+        text: r.name,
+        organism: r.organism,
+        link: r.link,
+      })))
+      .catch(() => []);
+
     setIsLoading(true);
     try {
       const result = await searchApi.autocomplete(query, 10);
-      setSuggestions(result.suggestions || []);
-      setShowSuggestions(result.suggestions?.length > 0);
+      if (latestQueryRef.current !== query) return;
+      const cgdSuggestions = result.suggestions || [];
+      setSuggestions(cgdSuggestions);
+      setShowSuggestions(cgdSuggestions.length > 0);
       setSelectedIndex(-1);
+      sgdPromise.then((sgdSuggestions) => {
+        if (latestQueryRef.current !== query || sgdSuggestions.length === 0) return;
+        setSuggestions((prev) => [...prev, ...sgdSuggestions]);
+        setShowSuggestions(true);
+      });
     } catch (err) {
       console.error('Autocomplete error:', err);
       setSuggestions([]);
@@ -145,6 +168,7 @@ const HeaderSearchForm = () => {
       go_term: 'GO',
       phenotype: 'Phenotype',
       reference: 'Reference',
+      sgd_gene: 'S. cerevisiae',
     };
     return labels[category] || category;
   };
@@ -197,7 +221,10 @@ const HeaderSearchForm = () => {
               />
               {suggestion.organism && (
                 <span className="suggestion-organism">
-                  {suggestion.organism.replace('Candida ', 'C. ').replace(/ (SC5314|CBS138|B8441|CD36|CDC317)$/, '')}
+                  {suggestion.organism
+                    .replace('Candida ', 'C. ')
+                    .replace('Saccharomyces ', 'S. ')
+                    .replace(/ (SC5314|CBS138|B8441|CD36|CDC317|S288C)$/, '')}
                 </span>
               )}
               {suggestion.description && (
