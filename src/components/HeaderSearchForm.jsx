@@ -219,7 +219,8 @@ const HeaderSearchForm = () => {
                   __html: suggestion.highlighted_text || suggestion.text
                 }}
               />
-              {suggestion.organism && (
+              {/* S. cerevisiae rows already say the organism in their badge */}
+              {suggestion.organism && suggestion.category !== 'sgd_gene' && (
                 <span className="suggestion-organism">
                   {suggestion.organism
                     .replace('Candida ', 'C. ')
