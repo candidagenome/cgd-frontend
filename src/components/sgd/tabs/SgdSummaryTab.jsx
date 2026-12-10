@@ -1,7 +1,12 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { SgdSection, SgdTabLayout } from '../SgdLayout';
+import React, { useCallback, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { InfoDropdown, SgdSection, SgdTabLayout } from '../SgdLayout';
 import InteractionVenn from './SgdInteractionVenn';
+import { HistoryTable, SummarySequenceViz } from './SgdSequenceTab';
+import { SummaryExpressionChart } from './SgdExpressionTab';
+import {
+  AlleleList, CitedReferences, ComparativeIcons, FunctionalNetworks, LiteratureTrend,
+} from './SgdSummarySections';
 import { SgdHtml, SgdLink } from '../sgdLinks';
 import { SC_LOCUS_BASE, SGD_SITE, locusTitle } from '../sgdUtils';
 
@@ -85,19 +90,6 @@ function GoOverview({ locus }) {
               </div>
             );
           })}
-          {go.go_slim?.length > 0 && (
-            <dl className="key-value">
-              <dt>GO Slim terms</dt>
-              <dd>
-                <ul className="sgd-inline-list">
-                  {[...new Map(go.go_slim.map((t) => [t.link, t])).values()].map((t) => (
-                    <li key={t.link}><SgdLink link={t.link}>{t.display_name}</SgdLink></li>
-                  ))}
-                </ul>
-              </dd>
-            </dl>
-          )}
-          {go.date_last_reviewed && <p><small>Last reviewed: {go.date_last_reviewed}</small></p>}
         </>
       )}
     </>
@@ -148,33 +140,6 @@ function RegulationBars({ overview }) {
   );
 }
 
-const LITERATURE_COUNTS = [
-  ['primary_count', 'Primary'],
-  ['additional_count', 'Additional'],
-  ['review_count', 'Reviews'],
-  ['go_count', 'Gene Ontology'],
-  ['phenotype_count', 'Phenotype'],
-  ['disease_count', 'Disease'],
-  ['interaction_count', 'Interaction'],
-  ['regulation_count', 'Regulation'],
-  ['ptm_count', 'Post-translational Modifications'],
-  ['funComplement_count', 'Functional Complementation'],
-  ['htp_count', 'High-throughput'],
-];
-
-const RESOURCE_GROUPS = [
-  ['LOCUS_PHENOTYPE_RESOURCES_MUTANT_STRAINS', 'Mutant Strains'],
-  ['LOCUS_PHENOTYPE_RESOURCES_PHENOTYPE_RESOURCES', 'Phenotype Resources'],
-  ['LOCUS_PROTEIN_PROTEIN_DATABASES', 'Protein Databases'],
-  ['LOCUS_PROEIN_LOCALIZATION', 'Localization'],
-  ['LOCUS_PROTEIN_MODIFICATIONS', 'Modifications'],
-  ['LOCUS_PROTEIN_HOMOLOGS', 'Homologs'],
-  ['LOCUS_INTERACTION', 'Interaction Resources'],
-  ['LOCUS_REGULATION_RESOURCES', 'Regulation Resources'],
-  ['LOCUS_EXPRESSION', 'Expression Resources'],
-  ['LOCUS_LSP_RESOURCES', 'Other Resources'],
-];
-
 function ResourceList({ urls, category }) {
   const items = urls.filter((u) => u.category === category);
   if (items.length === 0) return null;
@@ -201,22 +166,30 @@ function SgdSummaryTab({ locus, tabs }) {
   const protein = locus.protein_overview || {};
   const q = locus.qualities || {};
 
+  const navigate = useNavigate();
+  const [hasNetworks, setHasNetworks] = useState(false);
+  const onNetworks = useCallback((available) => setHasNetworks(available), []);
+  const lspHistory = (locus.history || []).filter((h) => h.history_type === 'LSP');
+
   const sections = [
-    { id: 'overview', label: 'Overview' },
+    { id: 'overview', label: 'Locus Overview' },
     has('sequence_section') && { id: 'sequence', label: 'Sequence' },
     has('protein_tab') && { id: 'protein', label: 'Protein' },
     locus.alleles?.length > 0 && { id: 'allele', label: 'Alleles' },
     has('go_tab') && { id: 'go', label: 'Gene Ontology' },
+    hasNetworks && { id: 'functional_networks', label: 'Functional Networks' },
     locus.complexes?.length > 0 && { id: 'complex', label: 'Complex' },
     locus.pathways?.length > 0 && { id: 'pathway', label: 'Pathways' },
     has('phenotype_tab') && { id: 'phenotype', label: 'Phenotype' },
     has('disease_tab') && { id: 'disease', label: 'Disease' },
     has('interaction_tab') && { id: 'interaction', label: 'Interaction' },
     has('regulation_tab') && { id: 'regulation', label: 'Regulation' },
+    has('expression_tab') && { id: 'expression', label: 'Expression' },
     locus.paragraph?.text && { id: 'paragraph', label: 'Summary Paragraph' },
     has('literature_tab') && { id: 'literature', label: 'Literature' },
+    lspHistory.length > 0 && { id: 'history', label: 'History' },
     locus.references?.length > 0 && { id: 'reference', label: 'References' },
-    urls.length > 0 && { id: 'resources', label: 'Resources' },
+    seqUrls('LOCUS_LSP_RESOURCES').length > 0 && { id: 'resources', label: 'Resources' },
   ];
 
   const isStandardName = locus.gene_name != null;
@@ -326,14 +299,7 @@ function SgdSummaryTab({ locus, tabs }) {
           {locus.alliance_icon_links?.length > 0 && (
             <>
               <dt>Comparative Info</dt>
-              <dd>
-                {locus.alliance_icon_links.map((l, i) => (
-                  <React.Fragment key={l.mod}>
-                    {i > 0 && ' | '}
-                    <a href={l.icon_url} target="_blank" rel="noopener noreferrer">Alliance: {l.mod}</a>
-                  </React.Fragment>
-                ))}
-              </dd>
+              <dd><ComparativeIcons links={locus.alliance_icon_links} /></dd>
             </>
           )}
         </dl>
@@ -349,6 +315,7 @@ function SgdSummaryTab({ locus, tabs }) {
           {locus.sequence_summary && (
             <dl className="key-value"><dt>Summary</dt><dd><SgdHtml html={locus.sequence_summary} /></dd></dl>
           )}
+          <SummarySequenceViz locus={locus} />
           {(seqUrls('LOCUS_SEQUENCE_S288C').length + seqUrls('LOCUS_SEQUENCE_OTHER_SPECIES').length
             + seqUrls('LOCUS_SEQUENCE_OTHER_STRAINS').length) > 0 && (
             <>
@@ -409,15 +376,9 @@ function SgdSummaryTab({ locus, tabs }) {
       )}
 
       {locus.alleles?.length > 0 && (
-        <SgdSection id="allele" title="Alleles" label={locus.alleles.length}
-          info="Alleles of this gene curated by SGD. Click an allele to view it at SGD.">
-          <div className="panel">
-            <ul className="sgd-inline-list">
-              {locus.alleles.map((a) => (
-                <li key={a.link_url}><SgdLink link={a.link_url}>{a.display_name}</SgdLink></li>
-              ))}
-            </ul>
-          </div>
+        <SgdSection id="allele" title="Alleles"
+          info="Curated mutant alleles for the specified gene, listed alphabetically. Click on the allele name to open the allele page. Click &quot;SGD search&quot; to view all alleles in search results.">
+          <AlleleList locus={locus} />
         </SgdSection>
       )}
 
@@ -430,6 +391,23 @@ function SgdSummaryTab({ locus, tabs }) {
         >
           <GoOverview locus={locus} />
         </SgdSection>
+      )}
+
+      {has('go_tab') && (
+        <section id="functional_networks" className="sgd-section" style={hasNetworks ? undefined : { display: 'none' }}>
+          <h2>
+            Functional Networks{' '}
+            <InfoDropdown>
+              Functional Networks display how gene products work together in biological systems. The Shared
+              Annotations network shows genes with similar GO annotations, suggesting functional relationships.
+              GO-CAMs (Gene Ontology Causal Activity Models) are manually curated pathway models that illustrate how
+              molecular activities of multiple gene products connect through causal relationships to carry out
+              biological processes.
+            </InfoDropdown>
+          </h2>
+          <hr />
+          <FunctionalNetworks locus={locus} onAvailable={onNetworks} />
+        </section>
       )}
 
       {locus.complexes?.length > 0 && (
@@ -548,53 +526,56 @@ function SgdSummaryTab({ locus, tabs }) {
         </SgdSection>
       )}
 
+      {has('expression_tab') && (
+        <SgdSection
+          id="expression"
+          title="Expression"
+          info="Expression data are derived from records contained in the Gene Expression Omnibus (GEO), and are first log2 transformed and normalized. The histogram division at 0.0 separates the down-regulated (green) conditions and datasets from those that are up-regulated (red). Click &quot;Expression Details&quot; to view all expression annotations and details for this locus."
+          aside={<DetailsLink locus={locus} path="expression" label="Expression Details" />}
+        >
+          <SummaryExpressionChart locus={locus} onOpen={() => navigate(`${SC_LOCUS_BASE}/${locus.sgdid}/expression`)} />
+        </SgdSection>
+      )}
+
       {locus.paragraph?.text && (
         <SgdSection id="paragraph" title="Summary Paragraph"
           info="A summary of the locus, written by SGD Biocurators following a thorough review of the literature.">
           <SgdHtml html={locus.paragraph.text} as="p" />
-          {locus.paragraph.date_edited && <p><small>Summary paragraph last updated: {locus.paragraph.date_edited}</small></p>}
         </SgdSection>
       )}
 
       {has('literature_tab') && (
         <SgdSection id="literature" title="All Curated Literature"
-          info="All manually curated literature for the specified gene, organized into topics according to their relevance to the gene."
+          info="All manually curated literature for the specified gene, shown as a count of references by year of publication followed by the most recent papers. Click &quot;Literature Details&quot; or &quot;See all&quot; to view all literature information for this locus."
           aside={<DetailsLink locus={locus} path="literature" label="Literature Details" />}>
-          <dl className="key-value">
-            {LITERATURE_COUNTS.filter(([key]) => lit[key]).map(([key, label]) => (
-              <React.Fragment key={key}><dt>{label}</dt><dd>{lit[key]}</dd></React.Fragment>
-            ))}
-            {lit.total_count != null && <><dt>Total</dt><dd><strong>{lit.total_count}</strong></dd></>}
-          </dl>
+          {(lit.primary_count || 0) + (lit.additional_count || 0) + (lit.review_count || 0) === 0
+            ? <p>No literature data available.</p>
+            : <LiteratureTrend locus={locus} />}
+        </SgdSection>
+      )}
+
+      {lspHistory.length > 0 && (
+        <SgdSection id="history" title="History">
+          <HistoryTable rows={lspHistory} downloadName={`${locus.display_name}_history`} />
         </SgdSection>
       )}
 
       {locus.references?.length > 0 && (
-        <SgdSection id="reference" title="References" label={locus.references.length}>
-          <ol className="sgd-references">
-            {[...locus.references]
-              .sort((a, b) => (locus.reference_mapping?.[String(a.id)] || 0) - (locus.reference_mapping?.[String(b.id)] || 0))
-              .map((r) => (
-                <li key={r.id} value={locus.reference_mapping?.[String(r.id)]}>
-                  <SgdLink link={r.link}>{r.display_name}</SgdLink>{' '}
-                  {r.citation?.replace(r.display_name, '').trim()}
-                  {r.pubmed_id && <> <small>PMID:{r.pubmed_id}</small></>}
-                </li>
-              ))}
-          </ol>
+        <SgdSection
+          id="reference"
+          title="References Cited on this Page"
+          label={locus.references.length}
+          info="List of references used specifically on this page as citations for information in the Overview (e.g. gene names, aliases, Descriptions), Summary Paragraph, or History sections. The complete list of curated references associated with this locus can be found by clicking on the &quot;Literature&quot; tab for this locus."
+        >
+          <CitedReferences references={locus.references} />
         </SgdSection>
       )}
 
-      {urls.length > 0 && (
+      {seqUrls('LOCUS_LSP_RESOURCES').length > 0 && (
         <SgdSection id="resources" title="Resources">
-          <dl className="key-value">
-            {RESOURCE_GROUPS.filter(([cat]) => urls.some((u) => u.category === cat)).map(([cat, label]) => (
-              <React.Fragment key={cat}>
-                <dt>{label}</dt>
-                <dd><ResourceList urls={urls} category={cat} /></dd>
-              </React.Fragment>
-            ))}
-          </dl>
+          <div className="panel">
+            <p><ResourceList urls={urls} category="LOCUS_LSP_RESOURCES" /></p>
+          </div>
         </SgdSection>
       )}
     </SgdTabLayout>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import SgdTable, { DownloadIcon } from '../SgdTable';
 import { downloadTsv, locusTitle } from '../sgdUtils';
 import SgdNetwork from '../SgdNetwork';
@@ -218,39 +218,28 @@ function ProteinOverview({ locus, ecNumbers }) {
 
 /* ----- AlphaFold ----- */
 
+// CGD's Mol* (PDBe) AlphaFold viewer -- the same plugin SGD's protein page embeds.
+const AlphaFoldViewer = lazy(() => import('../../locus/AlphaFoldViewer'));
+
 function AlphaFold({ locus }) {
-  const id = locus.uniprot_id;
-  const [thumbOk, setThumbOk] = useState(true);
-  const page = `https://alphafold.ebi.ac.uk/entry/AF-${id}-F1`;
   return (
-    <section id="alphafold" className="sgd-section">
-      <h2>AlphaFold Protein Structure</h2>
-      <hr />
-      <div className="sgd-alphafold">
-        {thumbOk && (
-          <a href={page} target="_blank" rel="noopener noreferrer" className="sgd-alphafold-thumb">
-            <img
-              src={`https://d1x6jdqbvd5dr.cloudfront.net/alphafold-thumbnails/${id}.png`}
-              alt={`AlphaFold predicted structure of ${locus.display_name}`}
-              onError={() => setThumbOk(false)}
-            />
-          </a>
-        )}
-        <div className="sgd-alphafold-side">
-          <h3>Resources</h3>
-          <ul className="sgd-disc">
-            <li><a href={page} target="_blank" rel="noopener noreferrer">View full AlphaFold page</a></li>
-          </ul>
-          <h3>Model Confidence</h3>
-          <ul className="sgd-af-legend">
-            <li><span style={{ background: '#0074D9' }} />Very high</li>
-            <li><span style={{ background: '#16D8CF' }} />Confident</li>
-            <li><span style={{ background: '#F9DE89' }} />Low</li>
-            <li><span style={{ background: '#FA9081' }} />Very low</li>
-          </ul>
-        </div>
-      </div>
-    </section>
+    <SgdSection
+      id="alphafold"
+      title="AlphaFold Protein Structure"
+      info={(
+        <>
+          AlphaFold, developed by <a href="https://deepmind.google/technologies/alphafold/" target="_blank" rel="noopener noreferrer">DeepMind</a>,
+          is an AI program that accurately predicts protein structures from amino acid sequences, enabling
+          visualization of protein conformations. The predicted structures can be accessed through the Protein Data
+          Bank (<a href="https://www.rcsb.org" target="_blank" rel="noopener noreferrer">PDB</a>) and
+          the <a href="https://alphafold.ebi.ac.uk" target="_blank" rel="noopener noreferrer">AlphaFold Protein Structure Database</a>.
+        </>
+      )}
+    >
+      <Suspense fallback={<Loading what="3D structure viewer" />}>
+        <AlphaFoldViewer uniprotId={locus.uniprot_id} />
+      </Suspense>
+    </SgdSection>
   );
 }
 

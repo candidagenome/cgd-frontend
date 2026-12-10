@@ -98,7 +98,7 @@ function citationTail(reference) {
   return citation.substring(citation.indexOf(')') + 1).trim();
 }
 
-/** One SGD literature list entry: citation, PMID and the "ref-links" row. */
+/** One SGD literature list entry: citation, PMID and the "sgd-ref-links" row. */
 function ReferenceItem({ reference }) {
   const urls = [...(reference.urls || [])].sort((a, b) => a.display_name.localeCompare(b.display_name));
   return (
@@ -106,7 +106,7 @@ function ReferenceItem({ reference }) {
       <SgdLink link={reference.link}>{reference.display_name}</SgdLink>{' '}
       <span>{citationTail(reference)} </span>
       {reference.pubmed_id != null && <small>PMID:{reference.pubmed_id}</small>}
-      <ul className="ref-links">
+      <ul className="sgd-ref-links">
         <li><SgdLink link={reference.link}>SGD Paper</SgdLink></li>
         {urls.map((u) => (
           <li key={u.link}><SgdLink link={u.link}>{u.display_name}</SgdLink></li>
@@ -129,7 +129,7 @@ function downloadReferences(filename, references) {
  * SGD reference_list.jinja2: a download button and the citation list. Long
  * lists (hundreds of papers for well-studied genes) are shown a page at a time.
  */
-function ReferenceList({ references, emptyMessage, downloadName }) {
+export function ReferenceList({ references, emptyMessage, downloadName }) {
   const [shown, setShown] = useState(PAGE_SIZE);
   if (!references || references.length === 0) return <p>{emptyMessage}</p>;
   const visible = references.slice(0, shown);

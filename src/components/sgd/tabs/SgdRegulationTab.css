@@ -3,6 +3,4 @@
 .sgd-page .sgd-motifs img.yetfasco { max-height: 120px; max-width: 100%; border: 1px solid #ddd; background: #fff; }
 .sgd-page ul.literature-list { list-style: none; margin: 0 0 1rem; padding: 0; font-size: 0.9rem; }
 .sgd-page ul.literature-list li { margin-bottom: 0.4rem; }
-.sgd-page .sgd-ref-links { margin-left: 6px; }
-.sgd-page .sgd-ref-links a + a::before { content: ' | '; color: #999; }
 .sgd-page .sgd-network-caption { font-size: 0.875rem; color: #555; }

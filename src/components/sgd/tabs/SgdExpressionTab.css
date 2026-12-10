@@ -7,8 +7,8 @@
   gap: 10px;
   font-size: 0.85rem;
 }
-.sgd-page .sgd-scale-toggle { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: #777; }
-.sgd-page .sgd-scale-toggle .active { color: #222; font-weight: 700; }
+.sgd-page .sgd-scale-toggle { display: inline-flex; align-items: center; gap: 4rem; color: #222; }
+.sgd-page .sgd-scale-toggle label { cursor: pointer; }
 .sgd-page .histogram-axis-text { display: block; font-size: 0.85rem; color: #444; }
 .sgd-page .histogram-axis-text.x { text-align: center; }
 .sgd-page .sgd-hist-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
