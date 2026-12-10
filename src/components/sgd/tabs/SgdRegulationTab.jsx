@@ -165,13 +165,11 @@ function ParagraphReferences({ references }) {
         <li key={r.id}>
           <SgdLink link={r.link}>{r.display_name}</SgdLink>{' '}
           {r.citation?.replace(r.display_name, '').trim()}
-          {r.urls?.length > 0 && (
-            <span className="sgd-ref-links">
-              {r.urls.map((u) => (
-                <a key={u.link} href={u.link} target="_blank" rel="noopener noreferrer">{u.display_name}</a>
-              ))}
-            </span>
-          )}
+          {r.pubmed_id && <> <small>PMID:{r.pubmed_id}</small></>}
+          <ul className="sgd-ref-links">
+            <li><SgdLink link={r.link}>SGD Paper</SgdLink></li>
+            {(r.urls || []).map((u) => <li key={u.link}><SgdLink link={u.link}>{u.display_name}</SgdLink></li>)}
+          </ul>
         </li>
       ))}
     </ul>

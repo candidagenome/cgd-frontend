@@ -1,6 +1,6 @@
 /* SGD literature lists (modules/_references.scss), scoped to .sgd-page */
 .sgd-page ul.literature-list { list-style: none; margin: 0 0 1rem; padding: 0; }
 .sgd-page ul.literature-list > li { margin: 0 0 0.9rem; line-height: 1.45; }
-.sgd-page ul.ref-links { list-style: none; margin: 0.15rem 0 0; padding: 0; display: flex; flex-wrap: wrap; font-size: 0.85rem; }
-.sgd-page ul.ref-links li + li::before { content: '|'; color: #999; margin: 0 0.45rem; }
+.sgd-page ul.sgd-ref-links { list-style: none; margin: 0.15rem 0 0; padding: 0; display: flex; flex-wrap: wrap; font-size: 0.85rem; }
+.sgd-page ul.sgd-ref-links li + li::before { content: '|'; color: #999; margin: 0 0.45rem; }
 .sgd-page .sgd-lit-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #555; }

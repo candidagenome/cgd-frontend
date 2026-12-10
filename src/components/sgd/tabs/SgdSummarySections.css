@@ -1,0 +1,31 @@
+/* Summary-tab sections SGD renders client-side (styles from locus.jinja2 / reference_list). */
+.sgd-page .lsp-reftrend-summary { font-size: 0.9rem; margin-bottom: 0.5rem; }
+.sgd-page .lsp-reftrend-summary b { color: #7a5ea8; }
+.sgd-page .lsp-reftrend-chart { display: flex; align-items: flex-end; gap: 3px; overflow-x: auto; padding-bottom: 2px; }
+.sgd-page .lsp-reftrend-readout { font-size: 0.8rem; font-weight: 600; color: #5f4788; margin-bottom: 0.25rem; min-height: 1rem; }
+.sgd-page .lsp-reftrend-col { display: flex; flex-direction: column; align-items: center; }
+.sgd-page .lsp-reftrend-barwrap { height: 90px; width: 12px; display: flex; align-items: flex-end; }
+.sgd-page .lsp-reftrend-bar { width: 100%; min-height: 1px; background: #7a5ea8; }
+.sgd-page .lsp-reftrend-year { margin-top: 2px; white-space: nowrap; font-size: 0.65rem; color: #666; }
+.sgd-page .lsp-reftrend-year.is-blank { visibility: hidden; }
+.sgd-page .lsp-ref-note { font-size: 0.9rem; margin: 0.75rem 0 0.25rem; }
+.sgd-page .lsp-ref-list-ol { margin-top: 0.5rem; padding-left: 1.6rem; }
+.sgd-page .lsp-ref-item { margin-bottom: 0.35rem; }
+.sgd-page .lsp-ref-pmid { font-size: 0.8rem; color: #666; }
+
+.sgd-page .sgd-alliance-icons { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.sgd-page .sgd-alliance-icons img { display: block; }
+
+.sgd-page .sgd-link-button {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--sgd-link);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sgd-page #fn_gocams { margin-top: 25px; }
+
+.sgd-page ol.sgd-reference-list { padding-left: 1.6rem; }
+.sgd-page ol.sgd-reference-list > li { margin-bottom: 0.6rem; }

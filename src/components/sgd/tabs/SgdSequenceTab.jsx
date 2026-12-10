@@ -419,6 +419,11 @@ const HISTORY_COLUMNS = [
   },
 ];
 
+/** SGD history_table.jsx: Date / Note / References. */
+export function HistoryTable({ rows, downloadName }) {
+  return <SgdTable columns={HISTORY_COLUMNS} rows={rows} pageSize={-1} downloadName={downloadName} emptyMessage="No history." />;
+}
+
 const RESOURCE_GROUPS = [
   ['LOCUS_SEQUENCE', null],
   ['LOCUS_SEQUENCE_S288C', 'S288C only'],
@@ -478,6 +483,34 @@ function SequenceOverview({ locus }) {
   );
 }
 
+/**
+ * Sequence block of the locus Summary (SGD summary_view.jsx: sequence
+ * download menu + location diagram, no sequence text).
+ */
+export function SummarySequenceViz({ locus }) {
+  const details = useSgdData(locus.sgdid, 'sequence_details');
+  const neighbors = useSgdData(locus.sgdid, 'neighbor_sequence_details');
+  const mainStrain = locus.main_strain || 'S288C';
+  const data = details.data || {};
+  const record = (data.genomic_dna || []).find(
+    (s) => s.strain?.display_name === mainStrain || s.strain?.format_name === mainStrain
+  );
+  if (details.loading) return <Loading what="sequence" />;
+  if (!record) return null;
+  return (
+    <>
+      <SequenceToggler
+        locus={locus}
+        data={data}
+        strainName={record.strain.display_name}
+        record={record}
+        showSequence={false}
+      />
+      <LocationPanel locus={locus} record={record} neighborsEntry={neighbors.data?.[mainStrain]} />
+    </>
+  );
+}
+
 function SgdSequenceTab({ locus }) {
   const details = useSgdData(locus.sgdid, 'sequence_details');
   const neighbors = useSgdData(locus.sgdid, 'neighbor_sequence_details');
@@ -486,6 +519,7 @@ function SgdSequenceTab({ locus }) {
   const mainRecord = (data.genomic_dna || []).find((s) => s.strain?.display_name === mainStrain || s.strain?.format_name === mainStrain);
   const hasAlt = (data.genomic_dna || []).some((s) => s.strain?.status === 'Alternative Reference');
   const hasOther = (data.genomic_dna || []).some((s) => s.strain?.status === 'Other');
+  const hasVariants = locus.locus_type === 'ORF';
   const hasStructure = locus.URS_ID && locus.URS_ID.length > 10;
   const history = (locus.history || []).filter((h) => h.history_type === 'SEQUENCE');
   const isMain = mainStrain === 'S288C';
@@ -497,6 +531,7 @@ function SgdSequenceTab({ locus }) {
     { id: 'reference', label: strainTitle },
     hasStructure && { id: 'secondary_structure', label: 'Secondary Structure' },
     hasAlt && { id: 'alternative', label: 'Alternative Reference Strains' },
+    hasVariants && { id: 'variants', label: 'Variants' },
     hasOther && { id: 'other', label: 'Other Strains' },
     { id: 'history', label: 'History' },
     { id: 'resources', label: 'Resources' },
@@ -563,6 +598,21 @@ function SgdSequenceTab({ locus }) {
       )}
 
       {hasAlt && <AlternativeStrains locus={locus} data={data} neighbors={neighbors.data} />}
+      {hasVariants && (
+        // SGD renders this with its own variant viewer (alignment service); link to it rather than re-host it.
+        <SgdSection
+          id="variants"
+          title="Variants"
+          info="Sequence variants of this gene across the S. cerevisiae strains aligned by SGD, shown in SGD's Variant Viewer."
+        >
+          <p>
+            View {locus.display_name} sequence variants across strains in SGD&apos;s{' '}
+            <a href={`${SGD_SITE}/locus/${locus.sgdid}/sequence#variants`} target="_blank" rel="noopener noreferrer">
+              Variant Viewer
+            </a>.
+          </p>
+        </SgdSection>
+      )}
       {hasOther && <OtherStrains locus={locus} data={data} />}
 
       <SgdSection

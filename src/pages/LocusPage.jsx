@@ -186,12 +186,19 @@ function LocusPage() {
 
   // S. cerevisiae S288C ortholog (an SGD dbxref on the locus), offered in the
   // organism selector; prefer the queried organism's own SGD ortholog.
+  // sgd_ortholog is filled by the backend even when the gene has no SGD
+  // dbxref of its own (e.g. C. tropicalis), via its Candida orthologs.
   const sgdOrthologRef = [data.info?.query_organism, ...Object.keys(data.info?.results || {})]
     .filter(Boolean)
-    .map((org) => data.info.results[org]?.external_orthologs?.find((o) => o.source === 'SGD' && o.dbxref_id))
+    .map((org) => {
+      const r = data.info.results[org];
+      if (r?.sgd_ortholog?.sgdid) return { sgdid: r.sgd_ortholog.sgdid, name: r.sgd_ortholog.gene_name };
+      const x = r?.external_orthologs?.find((o) => o.source === 'SGD' && o.dbxref_id);
+      return x ? { sgdid: x.dbxref_id, name: x.description } : null;
+    })
     .find(Boolean);
-  const sgdOrthologId = sgdOrthologRef?.dbxref_id || null;
-  const sgdOrthologName = sgdOrthologRef?.description || null;
+  const sgdOrthologId = sgdOrthologRef?.sgdid || null;
+  const sgdOrthologName = sgdOrthologRef?.name || null;
   const sgdOrtholog = React.useMemo(
     () => (sgdOrthologId ? { sgdid: sgdOrthologId, geneName: sgdOrthologName } : null),
     [sgdOrthologId, sgdOrthologName]

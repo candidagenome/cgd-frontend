@@ -74,11 +74,15 @@ function ExpressionHistogram({ overview, minValue, maxValue, onBarClick, activeF
   return (
     <div className="expression-histogram">
       <div className="sgd-histogram-tools">
-        <label className="sgd-scale-toggle">
-          <span className={!logAxis ? 'active' : ''}>linear</span>
-          <input type="checkbox" checked={logAxis} onChange={(e) => setLogAxis(e.target.checked)} />
-          <span className={logAxis ? 'active' : ''}>log</span>
-        </label>
+        {/* SGD: "log10 Y-Axis" / "Linear Y-Axis" radio buttons */}
+        <span className="sgd-scale-toggle">
+          <label>
+            <input type="radio" name="sgd-expression-axis" checked={logAxis} onChange={() => setLogAxis(true)} /> log10 Y-Axis
+          </label>
+          <label>
+            <input type="radio" name="sgd-expression-axis" checked={!logAxis} onChange={() => setLogAxis(false)} /> Linear Y-Axis
+          </label>
+        </span>
         <InfoDropdown>{CHART_HELP}</InfoDropdown>
       </div>
       <span className="histogram-axis-text y"><i>Number of Conditions</i></span>
@@ -190,6 +194,25 @@ function coexpressionGraph(network) {
 const COEXPRESSION_STYLE = [
   { selector: 'edge', style: { width: 'data(score)', opacity: 0.8, 'line-color': '#AF8DC3' } },
 ];
+
+/** Expression histogram as shown on the locus Summary; bars open the Expression tab. */
+export function SummaryExpressionChart({ locus, onOpen }) {
+  const expression = useSgdData(locus.sgdid, 'expression');
+  const datasets = Array.isArray(expression.data?.datasets) ? expression.data.datasets : [];
+  if (expression.loading) return <Loading what="expression data" />;
+  if (datasets.length === 0) return null;
+  return (
+    <div className="panel">
+      <ExpressionHistogram
+        overview={expression.data.overview || {}}
+        minValue={expression.data.min_value}
+        maxValue={expression.data.max_value}
+        onBarClick={onOpen}
+        activeFilter={null}
+      />
+    </div>
+  );
+}
 
 function SgdExpressionTab({ locus }) {
   const expression = useSgdData(locus.sgdid, 'expression');

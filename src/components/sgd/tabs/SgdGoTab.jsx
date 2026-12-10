@@ -176,7 +176,31 @@ function loadGocamViewer() {
   return gocamScriptPromise;
 }
 
-function GoCams({ models }) {
+/** GO shared-annotation network (SGD go_details.js / go_network.jinja2). */
+export function GoSharedNetwork({ graph }) {
+  const minCut = graph?.min_cutoff ?? 1;
+  const maxCut = graph?.max_cutoff ?? 1;
+  return (
+    <SgdNetwork
+      graph={graph}
+      style={GO_GRAPH_STYLE}
+      legend={[
+        { color: '#fade71', label: 'Current Locus' },
+        { color: '#757575', label: 'Other Locus' },
+        { color: '#6CB665', shape: 'square', label: 'GO Term' },
+      ]}
+      slider={maxCut > minCut ? {
+        label: 'Genes sharing at least this many GO terms',
+        min: minCut,
+        max: maxCut,
+        value: Math.min(maxCut, Math.max(3, minCut) + 1),
+        selector: (c) => `node[gene_count >= ${c}], edge`,
+      } : null}
+    />
+  );
+}
+
+export function GoCams({ models }) {
   const [index, setIndex] = useState(0);
   const [ready, setReady] = useState(false);
   useEffect(() => { loadGocamViewer().then(() => setReady(true)).catch(() => setReady(false)); }, []);
@@ -223,9 +247,6 @@ function SgdGoTab({ locus }) {
   const slims = (go.go_slim_grouped || go.go_slim || [])
     .filter((s) => !['molecular_function', 'cellular_component', 'biological_process'].includes(s.format_name));
   const uniqueSlims = [...new Map(slims.map((s) => [s.link, s])).values()];
-
-  const minCut = graph.data?.min_cutoff ?? 1;
-  const maxCut = graph.data?.max_cutoff ?? 1;
 
   return (
     <SgdTabLayout locus={locus} sections={sections}>
@@ -274,22 +295,7 @@ function SgdGoTab({ locus }) {
           title="Shared Annotations"
           info="This diagram displays manually curated and high-throughput GO terms (green squares) that are shared between the given gene (yellow circle) and other genes (gray circles) based on the number of GO terms shared (adjustable using the slider)."
         >
-          <SgdNetwork
-            graph={graph.data}
-            style={GO_GRAPH_STYLE}
-            legend={[
-              { color: '#fade71', label: 'Current Locus' },
-              { color: '#757575', label: 'Other Locus' },
-              { color: '#6CB665', shape: 'square', label: 'GO Term' },
-            ]}
-            slider={maxCut > minCut ? {
-              label: 'Genes sharing at least this many GO terms',
-              min: minCut,
-              max: maxCut,
-              value: Math.min(maxCut, Math.max(3, minCut) + 1),
-              selector: (c) => `node[gene_count >= ${c}], edge`,
-            } : null}
-          />
+          <GoSharedNetwork graph={graph.data} />
         </SgdSection>
       )}
 
