@@ -570,7 +570,7 @@ function LocusSummary({
             </td>
           </tr>
 
-          {/* AI-predicted function (separate from the curated Description; marked AI-generated) */}
+          {/* AI-derived summary (separate from the curated Description; marked AI-generated) */}
           <AiAnnotationRow annotations={feature.ai_annotations} />
 
           {/* Name Description */}

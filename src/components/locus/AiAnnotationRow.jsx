@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 
+const CONFIDENCE_HELP = 'Confidence runs from 0 to 1; higher means better supported by the evidence.';
+
 const UNIPROT = /^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$/;
 
 const label = (type) => (type || '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -30,7 +32,10 @@ function Evidence({ claims }) {
         <li key={claim.number}>
           <strong>{label(claim.type)}</strong>
           {claim.confidence !== null && claim.confidence !== undefined && (
-            <span className="ai-annotation-confidence"> (confidence {claim.confidence.toFixed(2)})</span>
+            <span className="ai-annotation-confidence" title={CONFIDENCE_HELP}>
+              {' '}
+              (confidence {claim.confidence.toFixed(2)})
+            </span>
           )}
           : {claim.statement}
           {claim.evidence.length > 0 && (
@@ -58,7 +63,7 @@ function Evidence({ claims }) {
 }
 
 /**
- * "AI-predicted function" row of the locus Summary table: annotations from AI systems, kept apart from the
+ * "AI-derived summary" row of the locus Summary table: annotations from AI systems, kept apart from the
  * curated Description and marked as AI-generated, with the claims and evidence behind each on request.
  */
 function AiAnnotationRow({ annotations }) {
@@ -67,7 +72,7 @@ function AiAnnotationRow({ annotations }) {
 
   return (
     <tr className="ai-annotation-row">
-      <th>AI-predicted function</th>
+      <th>AI-derived summary</th>
       <td>
         {annotations.map((ann) => (
           <div key={ann.set_id} className="ai-annotation">
@@ -79,10 +84,23 @@ function AiAnnotationRow({ annotations }) {
             </span>{' '}
             {ann.annotation}
             <div className="ai-annotation-meta">
-              Predicted by {ann.method}
+              Predicted by{' '}
+              {ann.method_url ? (
+                <a href={ann.method_url} target="_blank" rel="noopener noreferrer">
+                  {ann.method}
+                </a>
+              ) : (
+                ann.method
+              )}
               {ann.generated && <>, {ann.generated}</>}
               {ann.confidence !== null && ann.confidence !== undefined && (
-                <> &middot; mean confidence {ann.confidence.toFixed(2)}</>
+                <>
+                  {' '}
+                  &middot;{' '}
+                  <span title={`Average of the claims' confidence. ${CONFIDENCE_HELP}`}>
+                    mean confidence {ann.confidence.toFixed(2)} (0&ndash;1, higher is better)
+                  </span>
+                </>
               )}
               {ann.claims.length > 0 && (
                 <>
@@ -98,6 +116,8 @@ function AiAnnotationRow({ annotations }) {
                   </button>
                 </>
               )}
+              {' '}
+              &middot; <Link to="/ai-annotations">About AI-derived summaries</Link>
             </div>
             {open[ann.set_id] && <Evidence claims={ann.claims} />}
           </div>
