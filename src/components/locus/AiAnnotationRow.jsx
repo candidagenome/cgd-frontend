@@ -98,6 +98,8 @@ function AiAnnotationRow({ annotations }) {
                   </button>
                 </>
               )}
+              {' '}
+              &middot; <Link to="/ai-annotations">About AI-derived summaries</Link>
             </div>
             {open[ann.set_id] && <Evidence claims={ann.claims} />}
           </div>
