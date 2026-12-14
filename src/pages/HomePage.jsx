@@ -50,7 +50,7 @@ const MEETINGS = [
 // News items
 const NEWS_ITEMS = [
   {
-    title: 'New: AI-Derived Gene Summaries for C. auris',
+    title: <>New: AI-Derived Gene Summaries for <em>C. auris</em></>,
     content: (
       <>
         Locus pages for <em>C. auris</em> B8441 now include an AI-derived summary of the likely
