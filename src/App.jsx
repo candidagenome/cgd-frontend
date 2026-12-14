@@ -236,6 +236,8 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/locus/:name" element={<LocusPage />} />
           <Route path="/ai-annotations" element={<AiAnnotationsPage />} />
+          {/* Address cited in the Sequora manuscript: keep it working */}
+          <Route path="/sequora-annotations" element={<AiAnnotationsPage />} />
           <Route path="/pangenome" element={<PangenomePage />} />
           <Route path="/pangenome/:studyId" element={<PangenomePage />} />
           <Route path="/strain-variation" element={<PangenomePage section="strain_variation" />} />

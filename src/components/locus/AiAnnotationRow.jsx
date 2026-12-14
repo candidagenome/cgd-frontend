@@ -79,7 +79,14 @@ function AiAnnotationRow({ annotations }) {
             </span>{' '}
             {ann.annotation}
             <div className="ai-annotation-meta">
-              Predicted by {ann.method}
+              Predicted by{' '}
+              {ann.method_url ? (
+                <a href={ann.method_url} target="_blank" rel="noopener noreferrer">
+                  {ann.method}
+                </a>
+              ) : (
+                ann.method
+              )}
               {ann.generated && <>, {ann.generated}</>}
               {ann.confidence !== null && ann.confidence !== undefined && (
                 <> &middot; mean confidence {ann.confidence.toFixed(2)}</>
