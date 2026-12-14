@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 
+const CONFIDENCE_HELP = 'Confidence runs from 0 to 1; higher means better supported by the evidence.';
+
 const UNIPROT = /^([OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9]([A-Z][A-Z0-9]{2}[0-9]){1,2})$/;
 
 const label = (type) => (type || '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
@@ -30,7 +32,10 @@ function Evidence({ claims }) {
         <li key={claim.number}>
           <strong>{label(claim.type)}</strong>
           {claim.confidence !== null && claim.confidence !== undefined && (
-            <span className="ai-annotation-confidence"> (confidence {claim.confidence.toFixed(2)})</span>
+            <span className="ai-annotation-confidence" title={CONFIDENCE_HELP}>
+              {' '}
+              (confidence {claim.confidence.toFixed(2)})
+            </span>
           )}
           : {claim.statement}
           {claim.evidence.length > 0 && (
@@ -89,7 +94,13 @@ function AiAnnotationRow({ annotations }) {
               )}
               {ann.generated && <>, {ann.generated}</>}
               {ann.confidence !== null && ann.confidence !== undefined && (
-                <> &middot; mean confidence {ann.confidence.toFixed(2)}</>
+                <>
+                  {' '}
+                  &middot;{' '}
+                  <span title={`Average of the claims' confidence. ${CONFIDENCE_HELP}`}>
+                    mean confidence {ann.confidence.toFixed(2)} (0&ndash;1, higher is better)
+                  </span>
+                </>
               )}
               {ann.claims.length > 0 && (
                 <>
