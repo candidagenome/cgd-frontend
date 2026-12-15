@@ -614,7 +614,7 @@ function InteractionDetails({ data, networkData, loading, networkLoading, error,
     try {
       const params = {
         genes: geneNamesForApi, organism_no: organismNo, ontology: 'all',
-        p_value_cutoff: 0.05, correction_method: 'bh', min_genes_in_term: 2,
+        p_value_cutoff: 0.05, correction_method: 'bonferroni', min_genes_in_term: 2,
       };
       if (goManualOnly) params.annotation_types = ['manually_curated'];
       const result = await goTermFinderApi.runAnalysis(params);
@@ -1003,7 +1003,7 @@ function InteractionDetails({ data, networkData, loading, networkLoading, error,
               {!goEnrichment.loading && !goEnrichment.error && (
                 goRows.length === 0
                   ? <p className="no-data">No significantly enriched GO terms found.</p>
-                  : <NetworkEnrichmentTable rows={goRows} showCategory showFold pageSize={10} />
+                  : <NetworkEnrichmentTable rows={goRows} showCategory showFold pageSize={10} correctedLabel="Bonferroni p" />
               )}
             </div>
           )}

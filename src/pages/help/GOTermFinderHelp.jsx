@@ -199,26 +199,17 @@ function GOTermFinderHelp() {
           <h4 id="graphic">Graphic Display</h4>
           <p>
             The graphic illustrates the relationships among the GO terms used to directly or indirectly describe the
-            genes in your list. The color of each box indicates the p value score (see description of the{' '}
-            <a href="#method">method</a> below). Genes associated with the GO terms are shown in gray boxes. Each GO
-            term links to the CGD GO term page, where you can view the GO structure around that term as well as other
-            genes associated with it. Each gene name links to its CGD Locus Summary page.
+            genes in your list. Every significant GO term is drawn, together with all of its parent terms up to the
+            root of the ontology. The color of each box indicates the p value score (see description of the{' '}
+            <a href="#method">method</a> below); parent terms that are not themselves significant are shown in tan.
+            Genes are shown in light blue square boxes, under the most specific significant GO term(s) they are
+            annotated to; gene names are in italics. Click a GO term to open its CGD GO term page, where you can view
+            the GO structure around that term as well as other genes associated with it.
           </p>
           <p>
-            In some cases, the number of GO terms is too large to display on a web page. When this occurs, the most
-            significant terms are shown. Regardless of the significant number of terms returned, an option to download
-            the complete set of results is always available.
-          </p>
-          <p>
-            To generate the graphics, the program utilizes CPAN's{' '}
-            <a href="http://search.cpan.org/dist/GraphViz/" target="_blank" rel="noopener noreferrer">
-              GraphViz perl wrapper module
-            </a>{' '}
-            that uses{' '}
-            <a href="http://www.research.att.com/sw/tools/graphviz/" target="_blank" rel="noopener noreferrer">
-              AT&T's graphviz tool
-            </a>
-            .
+            Large graphs open at a size where the labels can be read; scroll to zoom, drag to move around, or use{' '}
+            <strong>Show whole graph</strong> to see all of it at once. The complete set of results can always be
+            downloaded from the results page.
           </p>
 
           <h4 id="resultstable">Results Table</h4>
@@ -240,11 +231,9 @@ function GOTermFinderHelp() {
             least stringent.
           </p>
           <p>
-            Additional columns list the p-value, the False Discovery Rate, and a list of all the genes annotated, either
-            directly or indirectly, to the term. False Discovery Rate is an estimate of the percent chance that a
-            particular GO term that is shown as significant might actually be a false positive. It represents the
-            fraction of the nodes with p-values as good or better than the node with this FDR that would be expected to
-            be false positives.
+            Additional columns list the p-value, the corrected p-value, and a list of all the genes annotated, either
+            directly or indirectly, to the term. The corrected p-value accounts for the number of terms tested (see
+            below); with Bonferroni correction it is the p-value multiplied by the number of terms tested, capped at 1.
           </p>
 
           <h4 id="pvalue">About p-value</h4>
@@ -258,15 +247,24 @@ function GOTermFinderHelp() {
             observed annotation of the particular GO term to a group of genes occurs by chance).
           </p>
           <p>
-            Because many terms are tested at once, p-values are corrected for multiple testing (Benjamini-Hochberg by
-            default). A term is listed in the results table, and marked as enriched in the graph, when its corrected
-            value is at or below the P-value cutoff chosen on the query page (default 0.01). In the graph, enriched terms
+            Because many terms are tested at once, p-values are corrected for multiple testing. CGD uses{' '}
+            <a href="https://github.com/gsherloc/go-termfinder-python" target="_blank" rel="noopener noreferrer">
+              GO::TermFinder
+            </a>
+            , the same method as the original GO Term Finder: Bonferroni correction by default, counting the terms
+            tested in the chosen ontology, or a simulation correction that compares your list with 1,000 random gene
+            lists of the same size. Only terms annotated to at least 2 genes in your list are tested. A term is listed
+            in the results table, and marked as enriched in the graph, when its corrected value is at or below the
+            P-value cutoff chosen on the query page (default 0.01). In the graph, enriched terms
             are colored by their uncorrected p-value, as shown in the legend. As always, judging which results are
             biologically meaningful is left to the investigator. See{' '}
             <Link to="/help/enrichment-methodology">Enrichment Methodology</Link> for details.
           </p>
           <p>
-            <u>Note on earlier results:</u> before October 28, 2026, the correction was applied only to terms that had
+            <u>Note on earlier results:</u> before December 2026, CGD used its own implementation with
+            Benjamini-Hochberg correction by default, tested terms annotated to a single gene, and did not exclude NOT
+            annotations. Results now match GO::TermFinder, so corrected p-values and the terms listed can differ from
+            earlier analyses. Before October 28, 2026, the correction was also applied only to terms that had
             already passed the cutoff, so it removed nothing, and results could include many more terms than they do
             now. To compare with results from before that date, set Correction to "None".
           </p>
@@ -312,8 +310,8 @@ function GOTermFinderHelp() {
           </p>
           <p>
             <u>Notes:</u> GO Term Finder scores each term with the hypergeometric test, then corrects the p-values for
-            the number of terms tested. The default correction is Benjamini-Hochberg, reported as the FDR (false
-            discovery rate); Bonferroni or no correction can be chosen on the query page. For a fuller explanation,
+            the number of terms tested. The default correction is Bonferroni; simulation correction or no correction
+            can be chosen on the query page. Annotations with the NOT qualifier are not counted. For a fuller explanation,
             including how to read the results and tips for interpreting them, see{' '}
             <Link to="/help/enrichment-methodology">Enrichment Methodology</Link>.
           </p>

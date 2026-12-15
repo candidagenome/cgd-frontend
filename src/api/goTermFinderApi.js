@@ -51,12 +51,12 @@ export const goTermFinderApi = {
    * Get enrichment graph for visualization
    * @param {Object} request - Analysis request parameters (same as runAnalysis)
    * @param {Object} [options] - Additional options
-   * @param {number} [options.maxNodes=50] - Maximum nodes in graph
+   * @param {number} [options.maxTerms] - Draw only this many of the most significant terms (default: all)
    * @returns {Promise<Object>} Graph with nodes and edges
    */
   getEnrichmentGraph: async (request, options = {}) => {
     const params = new URLSearchParams();
-    if (options.maxNodes) params.append('max_nodes', options.maxNodes);
+    if (options.maxTerms) params.append('max_terms', options.maxTerms);
     const url = `/api/go-term-finder/graph${params.toString() ? '?' + params : ''}`;
     const response = await api.post(url, request, {
       timeout: 300000, // 5 minutes for large gene lists

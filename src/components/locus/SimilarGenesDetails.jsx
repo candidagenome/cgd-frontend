@@ -503,7 +503,7 @@ function SimilarGenesDetails({ locusName, selectedOrganism, onOrganismChange, cu
         organism_no: data.organism_no,
         ontology: 'all',
         p_value_cutoff: 0.05,
-        correction_method: 'bh',
+        correction_method: 'bonferroni',
         min_genes_in_term: 2,
       };
       // Filter for manual annotations only if toggle is on

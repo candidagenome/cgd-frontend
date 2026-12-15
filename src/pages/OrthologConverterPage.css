@@ -337,7 +337,7 @@
   margin-left: auto;
 }
 
-.action-btn {
+.ortholog-converter-page .action-btn {
   padding: 8px 16px;
   background: #fff;
   border: 1px solid #d1d5db;
@@ -348,7 +348,7 @@
   transition: all 0.15s ease;
 }
 
-.action-btn:hover {
+.ortholog-converter-page .action-btn:hover {
   background: #f3f4f6;
   border-color: #9ca3af;
 }
@@ -666,7 +666,7 @@
     gap: 8px;
   }
 
-  .action-btn {
+  .ortholog-converter-page .action-btn {
     flex: 1;
     text-align: center;
   }
