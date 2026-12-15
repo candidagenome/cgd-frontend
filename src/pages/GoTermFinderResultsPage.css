@@ -116,7 +116,7 @@
   margin-bottom: 20px;
 }
 
-.action-btn {
+.go-term-finder-results-page .action-btn {
   padding: 8px 16px;
   background: #003366;
   color: white;
@@ -127,20 +127,20 @@
   font-size: 0.95em;
 }
 
-.action-btn:hover:not(:disabled) {
+.go-term-finder-results-page .action-btn:hover:not(:disabled) {
   background: #002244;
 }
 
-.action-btn:disabled {
+.go-term-finder-results-page .action-btn:disabled {
   background: #999;
   cursor: not-allowed;
 }
 
-.action-btn.download-btn {
+.go-term-finder-results-page .action-btn.download-btn {
   background: #006600;
 }
 
-.action-btn.download-btn:hover {
+.go-term-finder-results-page .action-btn.download-btn:hover {
   background: #005500;
 }
 
@@ -460,7 +460,7 @@
     flex-direction: column;
   }
 
-  .action-btn {
+  .go-term-finder-results-page .action-btn {
     width: 100%;
     text-align: center;
   }

@@ -106,7 +106,7 @@
   margin-bottom: 25px;
 }
 
-.action-btn {
+.go-slim-mapper-results-page .action-btn {
   padding: 10px 20px;
   background: #0066cc;
   color: white;
@@ -118,16 +118,16 @@
   display: inline-block;
 }
 
-.action-btn:hover {
+.go-slim-mapper-results-page .action-btn:hover {
   background: #0055aa;
   color: white;
 }
 
-.action-btn.download-btn {
+.go-slim-mapper-results-page .action-btn.download-btn {
   background: #006600;
 }
 
-.action-btn.download-btn:hover {
+.go-slim-mapper-results-page .action-btn.download-btn:hover {
   background: #005500;
 }
 
@@ -282,7 +282,7 @@
     flex-direction: column;
   }
 
-  .action-btn {
+  .go-slim-mapper-results-page .action-btn {
     width: 100%;
     text-align: center;
   }
