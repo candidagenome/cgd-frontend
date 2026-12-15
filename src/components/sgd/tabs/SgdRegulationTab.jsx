@@ -124,7 +124,7 @@ function RegulationOverviewChart({ locus, overview }) {
   const plotW = width - left - 20;
   const scrollTo = (id) => {
     const el = document.getElementById(id);
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' });
   };
   return (
     <svg viewBox={`0 0 ${width} 170`} width={width} style={{ maxWidth: '100%' }} role="img"

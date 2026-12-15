@@ -3,7 +3,8 @@
  * Values follow SGDFrontend client/scss (Foundation settings, modules/_tabs,
  * _side-nav, _labels, _tables, _key-value-display, _base).
  */
-@import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Noto+Serif:wght@400;700&display=swap');
+/* Italic faces too: index.css sets font-synthesis: none, so without them <em> renders upright */
+@import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400;1,700&family=Noto+Serif:ital,wght@0,400;0,700;1,400;1,700&display=swap');
 
 .sgd-page {
   --sgd-topbar: #696599;
@@ -46,6 +47,9 @@
 /* Source banner + organism selector */
 /* Says plainly that this is an S. cerevisiae gene, not the Candida gene of the same name */
 .sgd-source-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
@@ -60,6 +64,15 @@
   font-size: 0.95rem;
 }
 .sgd-banner-organism { font-weight: 700; font-size: 1.05rem; }
+/* Once scrolled, the banner floats at the top: one compact line, orthologs hidden */
+.sgd-source-banner.is-stuck {
+  margin-top: 0;
+  padding: 6px 14px;
+  border-radius: 0 0 3px 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+.sgd-source-banner.is-stuck .sgd-candida-orthologs { display: none; }
+.sgd-banner-sentinel { height: 1px; }
 .sgd-view-at-sgd { white-space: nowrap; font-weight: 700; }
 .sgd-candida-orthologs {
   flex-basis: 100%;
@@ -120,7 +133,7 @@
 .sgd-sidebar {
   flex: 0 0 150px;
   position: sticky;
-  top: 12px;
+  top: 56px; /* below the floating SGD banner */
   margin-top: 0.7rem;
 }
 .sgd-content-column { flex: 1 1 auto; min-width: 0; }
@@ -163,7 +176,7 @@
 }
 
 /* Sections + help links (_base.scss, _layout.scss) */
-.sgd-section { margin-bottom: 2.5rem; scroll-margin-top: 70px; }
+.sgd-section { margin-bottom: 2.5rem; scroll-margin-top: 80px; }
 .sgd-section:last-child { margin-bottom: 0; }
 .sgd-page .documentation-link,
 .sgd-page .details-link { float: right; position: relative; top: 8px; line-height: 1.4em; font-size: 0.95rem; }

@@ -252,7 +252,7 @@ function SgdExpressionTab({ locus }) {
     const index = lo === '*' ? 0 : keys.findIndex((k) => k.toFixed(1) === lo);
     setHistFilter((prev) => (prev?.value === value ? null : { value, lo, hi, index }));
     const el = document.getElementById('annotations');
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' });
   };
 
   return (

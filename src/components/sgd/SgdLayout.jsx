@@ -71,7 +71,7 @@ function SgdSideNav({ locus, sections }) {
       let current = sections[0]?.id;
       for (const s of sections) {
         const el = document.getElementById(s.id);
-        if (el && el.getBoundingClientRect().top <= 120) current = s.id;
+        if (el && el.getBoundingClientRect().top <= 130) current = s.id;
       }
       setActive(current);
     };
@@ -83,7 +83,7 @@ function SgdSideNav({ locus, sections }) {
   const go = (e, id) => {
     e.preventDefault();
     const el = document.getElementById(id);
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' });
   };
 
   return (

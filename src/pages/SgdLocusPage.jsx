@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSgdLocus } from '../components/sgd/useSgdData';
 import { SC_LOCUS_BASE, SGD_SITE, locusTitle } from '../components/sgd/sgdUtils';
@@ -164,6 +164,18 @@ function SgdLocusPage() {
   const { locus, tabs, loading, error, notFound } = useSgdLocus(id);
   const orthologs = useCandidaOrthologs(locus?.sgdid);
 
+  // The source banner floats at the top once scrolled past (CSS sticky); the
+  // sentinel above it says when, so the banner can shrink to one line.
+  const sentinelRef = useRef(null);
+  const [bannerStuck, setBannerStuck] = useState(false);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(([entry]) => setBannerStuck(!entry.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [locus]);
+
   const activeTab = SGD_TABS.find((t) => t.path === tabPath) || SGD_TABS[0];
 
   // Canonical URL uses the SGDID, like SGD (ACT1 -> /sc/locus/S000001855).
@@ -197,7 +209,7 @@ function SgdLocusPage() {
       const el = document.getElementById(target);
       tries += 1;
       if (el) {
-        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70 });
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80 });
         clearInterval(timer);
       } else if (tries > 50) {
         clearInterval(timer);
@@ -247,7 +259,8 @@ function SgdLocusPage() {
 
   return (
     <div className="sgd-page">
-      <div className="sgd-source-banner">
+      <div ref={sentinelRef} className="sgd-banner-sentinel" />
+      <div className={`sgd-source-banner${bannerStuck ? ' is-stuck' : ''}`}>
         <span>
           <span className="sgd-banner-organism">
             <em>Saccharomyces cerevisiae</em> S288C gene
