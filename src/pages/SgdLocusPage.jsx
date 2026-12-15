@@ -165,7 +165,9 @@ function SgdLocusPage() {
   const orthologs = useCandidaOrthologs(locus?.sgdid);
 
   // The source banner floats at the top once scrolled past (CSS sticky); the
-  // sentinel above it says when, so the banner can shrink to one line.
+  // sentinel above it says when, to add a shadow. Nothing that changes the
+  // banner's height may depend on this: a height change shifts the page,
+  // un-sticks the banner and makes the page jump while scrolling.
   const sentinelRef = useRef(null);
   const [bannerStuck, setBannerStuck] = useState(false);
   useEffect(() => {
@@ -269,8 +271,8 @@ function SgdLocusPage() {
           <a href={SGD_SITE} target="_blank" rel="noopener noreferrer">Saccharomyces Genome Database (SGD)</a>.
         </span>
         <a href={sgdUrl} target="_blank" rel="noopener noreferrer" className="sgd-view-at-sgd">View this page at SGD &#x2197;</a>
-        <CandidaOrthologs orthologs={orthologs} />
       </div>
+      <CandidaOrthologs orthologs={orthologs} />
 
       <ScOrganismSelector orthologs={orthologs} />
 

@@ -45,7 +45,9 @@
 .sgd-page small { font-size: 80%; color: #555; }
 
 /* Source banner + organism selector */
-/* Says plainly that this is an S. cerevisiae gene, not the Candida gene of the same name */
+/* Says plainly that this is an S. cerevisiae gene, not the Candida gene of
+   the same name. Floats at the top while scrolling (sticky); the Candida
+   orthologs panel below it scrolls away normally. */
 .sgd-source-banner {
   position: sticky;
   top: 0;
@@ -55,29 +57,27 @@
   gap: 6px 16px;
   justify-content: space-between;
   align-items: center;
-  margin: 12px 0 8px;
-  padding: 10px 14px;
+  margin-top: 12px;
+  padding: 8px 14px;
   background: #fdf3d7;
   border: 1px solid #e8c766;
   border-left: 6px solid #c99400;
-  border-radius: 3px;
+  border-radius: 3px 3px 0 0;
   font-size: 0.95rem;
 }
+.sgd-source-banner.is-stuck { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
 .sgd-banner-organism { font-weight: 700; font-size: 1.05rem; }
-/* Once scrolled, the banner floats at the top: one compact line, orthologs hidden */
-.sgd-source-banner.is-stuck {
-  margin-top: 0;
-  padding: 6px 14px;
-  border-radius: 0 0 3px 3px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-}
-.sgd-source-banner.is-stuck .sgd-candida-orthologs { display: none; }
-.sgd-banner-sentinel { height: 1px; }
 .sgd-view-at-sgd { white-space: nowrap; font-weight: 700; }
+.sgd-banner-sentinel { height: 1px; }
 .sgd-candida-orthologs {
-  flex-basis: 100%;
-  padding-top: 6px;
+  margin-bottom: 8px;
+  padding: 6px 14px;
+  background: #fdf3d7;
+  border: 1px solid #e8c766;
   border-top: 1px solid #ecd9a0;
+  border-left: 6px solid #c99400;
+  border-radius: 0 0 3px 3px;
+  font-size: 0.95rem;
 }
 .sgd-candida-orthologs .sgd-ortholog { white-space: nowrap; }
 .sgd-muted { color: #777; }
