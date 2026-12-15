@@ -675,11 +675,24 @@ function LocusSummary({
           )}
 
           {/* External orthologs - filter out A. nidulans */}
-          {feature.external_orthologs && (() => {
-            const filteredOrthologs = feature.external_orthologs.filter(orth => {
+          {(() => {
+            const filteredOrthologs = (feature.external_orthologs || []).filter(orth => {
               const speciesName = (orth.species_name || orth.source || '').toLowerCase();
               return !speciesName.includes('nidulans');
             });
+            // S. cerevisiae ortholog inferred via a Candida ortholog (e.g. C. tropicalis,
+            // which has no SGD cross-reference of its own)
+            const sgd = feature.sgd_ortholog;
+            if (sgd?.sgdid && !filteredOrthologs.some(o => o.source === 'SGD')) {
+              filteredOrthologs.unshift({
+                source: 'SGD',
+                species_name: 'S. cerevisiae',
+                dbxref_id: sgd.sgdid,
+                description: sgd.gene_name || sgd.sgdid,
+                url: `https://www.yeastgenome.org/locus/${sgd.sgdid}`,
+                inferred_from: sgd.inferred_from,
+              });
+            }
             return filteredOrthologs.length > 0 ? (
               <tr>
                 <th>Ortholog(s) in non-CGD species</th>
@@ -688,15 +701,31 @@ function LocusSummary({
                     <span key={idx}>
                       <em>{orth.species_name || orth.source}</em>
                       {orth.gene_name && ` ${orth.gene_name}`}
-                      {' ('}
-                      {orth.url ? (
-                        <a href={orth.url} target="_blank" rel="noopener noreferrer">
-                          {orth.description || orth.dbxref_id}
-                        </a>
+                      {orth.source === 'SGD' && orth.dbxref_id ? (
+                        // S. cerevisiae genes open on CGD's S. cerevisiae pages; SGD stays one click away
+                        <>
+                          {' '}
+                          <Link to={`/sc/locus/${orth.dbxref_id}`} title="S. cerevisiae gene page in CGD (data from SGD)">
+                            {orth.description || orth.dbxref_id}
+                          </Link>
+                          {' ('}
+                          <a href={orth.url} target="_blank" rel="noopener noreferrer">SGD &#x2197;</a>
+                          {orth.inferred_from && <>; via {orth.inferred_from}</>}
+                          {')'}
+                        </>
                       ) : (
-                        <span>{orth.description || orth.dbxref_id}</span>
+                        <>
+                          {' ('}
+                          {orth.url ? (
+                            <a href={orth.url} target="_blank" rel="noopener noreferrer">
+                              {orth.description || orth.dbxref_id}
+                            </a>
+                          ) : (
+                            <span>{orth.description || orth.dbxref_id}</span>
+                          )}
+                          {')'}
+                        </>
                       )}
-                      {')'}
                       {idx < filteredOrthologs.length - 1 ? ' ; ' : ''}
                     </span>
                   ))}

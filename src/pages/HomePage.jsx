@@ -50,6 +50,32 @@ const MEETINGS = [
 // News items
 const NEWS_ITEMS = [
   {
+    title: <span>New: <em>S. cerevisiae</em> Gene Pages in CGD</span>,
+    content: (
+      <>
+        You can now open the <em>Saccharomyces cerevisiae</em> S288C ortholog of a{' '}
+        <em>Candida</em> gene without leaving CGD. Choose &ldquo;Saccharomyces cerevisiae
+        S288C&rdquo; in the organism menu of any locus page, or click the <em>S. cerevisiae</em>{' '}
+        ortholog in the Summary tab. Its page has the same tabs and layout as the gene&apos;s page at
+        the{' '}
+        <a href="https://www.yeastgenome.org" target="_blank" rel="noopener noreferrer">
+          Saccharomyces Genome Database (SGD)
+        </a>
+        , with the data shown live from SGD, and links back to the gene&apos;s orthologs in each{' '}
+        <em>Candida</em> species. Searches also list matching <em>S. cerevisiae</em> genes after
+        CGD&apos;s own results. We would love to hear <Link to="/contact">what you think</Link>.
+        <br /><br />
+        Example: <Link to="/sc/locus/S000001855"><em>S. cerevisiae</em> ACT1</Link>
+        {' | '}
+        <Link to="/locus/C1_13700W_A"><em>C. albicans</em> ACT1</Link>
+        {' | '}
+        <a href="https://www.yeastgenome.org" target="_blank" rel="noopener noreferrer">SGD</a>
+      </>
+    ),
+    date: 'December 2026',
+    highlight: true,
+  },
+  {
     title: <span>New: AI-Derived Gene Summaries for <em>C. auris</em></span>,
     content: (
       <>

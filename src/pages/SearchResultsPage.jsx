@@ -4,6 +4,7 @@ import { AgGridReact } from 'ag-grid-react';
 import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';
 import { searchApi } from '../api/searchApi';
 import { CitationLinksBelow } from '../utils/formatCitation.jsx';
+import SgdGeneSearchResults from '../components/SgdGeneSearchResults';
 import './SearchResultsPage.css';
 
 // Helper function to strip HTML tags from text
@@ -58,6 +59,10 @@ const downloadResults = (results, format, query) => {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 };
+
+// S. cerevisiae identifiers CGD cannot resolve itself (SGDIDs, nuclear ORF
+// names such as YFL039C / YAR062W-A); these open the S. cerevisiae page.
+const SGD_IDENTIFIER_RE = /^(S\d{9}|Y[A-P][LR]\d{3}[WC](-[A-Z])?)$/i;
 
 // Register AG Grid modules once
 if (!ModuleRegistry.__cgdRegistered) {
@@ -284,6 +289,10 @@ const SearchResultsPage = () => {
           if (!isMounted) return;
           if (resolved.resolved && resolved.redirect_url && DIRECT_MATCH_TYPES.has(resolved.match_type)) {
             navigate(resolved.redirect_url, { replace: true });
+            return;
+          }
+          if (!resolved.resolved && SGD_IDENTIFIER_RE.test(query.trim())) {
+            navigate(`/sc/locus/${encodeURIComponent(query.trim().toUpperCase())}`, { replace: true });
             return;
           }
         } catch (err) {
@@ -680,7 +689,7 @@ const SearchResultsPage = () => {
 
         {!loading && !error && initialResults && totalResults === 0 && (
           <div className="search-no-results">
-            No results found for "{query}". Try a different search term.
+            No CGD results found for "{query}". Try a different search term.
           </div>
         )}
 
@@ -694,6 +703,8 @@ const SearchResultsPage = () => {
             </main>
           </div>
         )}
+
+        {query && !loading && <SgdGeneSearchResults query={query} />}
 
         <div className="back-to-search">
           <Link to="/search">Back to Search Options</Link>
