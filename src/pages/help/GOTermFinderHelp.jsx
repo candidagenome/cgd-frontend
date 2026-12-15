@@ -199,26 +199,17 @@ function GOTermFinderHelp() {
           <h4 id="graphic">Graphic Display</h4>
           <p>
             The graphic illustrates the relationships among the GO terms used to directly or indirectly describe the
-            genes in your list. The color of each box indicates the p value score (see description of the{' '}
-            <a href="#method">method</a> below). Genes associated with the GO terms are shown in gray boxes. Each GO
-            term links to the CGD GO term page, where you can view the GO structure around that term as well as other
-            genes associated with it. Each gene name links to its CGD Locus Summary page.
+            genes in your list. Every significant GO term is drawn, together with all of its parent terms up to the
+            root of the ontology. The color of each box indicates the p value score (see description of the{' '}
+            <a href="#method">method</a> below); parent terms that are not themselves significant are shown in tan.
+            Genes are shown in light blue square boxes, under the most specific significant GO term(s) they are
+            annotated to; gene names are in italics. Click a GO term to open its CGD GO term page, where you can view
+            the GO structure around that term as well as other genes associated with it.
           </p>
           <p>
-            In some cases, the number of GO terms is too large to display on a web page. When this occurs, the most
-            significant terms are shown. Regardless of the significant number of terms returned, an option to download
-            the complete set of results is always available.
-          </p>
-          <p>
-            To generate the graphics, the program utilizes CPAN's{' '}
-            <a href="http://search.cpan.org/dist/GraphViz/" target="_blank" rel="noopener noreferrer">
-              GraphViz perl wrapper module
-            </a>{' '}
-            that uses{' '}
-            <a href="http://www.research.att.com/sw/tools/graphviz/" target="_blank" rel="noopener noreferrer">
-              AT&T's graphviz tool
-            </a>
-            .
+            Large graphs open at a size where the labels can be read; scroll to zoom, drag to move around, or use{' '}
+            <strong>Show whole graph</strong> to see all of it at once. The complete set of results can always be
+            downloaded from the results page.
           </p>
 
           <h4 id="resultstable">Results Table</h4>

@@ -165,8 +165,28 @@
   color: #333;
 }
 
+.graph-controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.graph-control-btn {
+  padding: 4px 10px;
+  background: white;
+  color: #003366;
+  border: 1px solid #003366;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85em;
+}
+
+.graph-control-btn:hover {
+  background: #e8eef5;
+}
+
 .graph-container {
-  height: 500px;
+  height: 700px;
   background: white;
   border: 2px solid #0000cc;
   border-radius: 0;
@@ -456,7 +476,7 @@
   }
 
   .graph-container {
-    height: 400px;
+    height: 500px;
   }
 
   .pagination {

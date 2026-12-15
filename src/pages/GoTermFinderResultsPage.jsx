@@ -37,6 +37,107 @@ const getPvalueColor = (pValue) => {
 
 const GENES_TO_SHOW = 5;
 
+// Graph text: large enough to read when the whole graph is in view
+const GRAPH_FONT = '14px "Segoe UI", system-ui, -apple-system, sans-serif';
+const GRAPH_ITALIC_FONT = `italic ${GRAPH_FONT}`;
+const TERM_TEXT_WIDTH = 170;
+const GENE_TEXT_WIDTH = 220;
+const LINE_HEIGHT = 18;
+const NODE_PADDING = 8;
+// Below this zoom the labels are too small to read: start there and let the user pan
+const MIN_READABLE_ZOOM = 0.9;
+
+let measureContext = null;
+const textWidth = (text, font) => {
+  if (!measureContext) measureContext = document.createElement('canvas').getContext('2d');
+  measureContext.font = font;
+  return measureContext.measureText(text).width;
+};
+
+// Word-wrap a label to maxWidth; returns the wrapped text and the box size that fits it
+const wrapLabel = (text, font, maxWidth) => {
+  const lines = [];
+  text.split(' ').forEach((word) => {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && textWidth(`${last} ${word}`, font) <= maxWidth) {
+      lines[lines.length - 1] = `${last} ${word}`;
+    } else {
+      lines.push(word);
+    }
+  });
+  const width = Math.max(...lines.map((line) => textWidth(line, font)));
+  return {
+    label: lines.join('\n'),
+    width: Math.ceil(width) + 2 * NODE_PADDING,
+    height: lines.length * LINE_HEIGHT + 2 * NODE_PADDING,
+  };
+};
+
+const LAYER_GAP = 70;
+const NODE_GAP = 24;
+
+// Layered top-down layout, as Graphviz dot draws GO::View graphs: each node sits
+// one layer below its lowest parent (so gene boxes end up under their terms),
+// and nodes within a layer are reordered by the mean position of their
+// neighbours to reduce edge crossings. Returns Cytoscape preset positions.
+const layeredPositions = (nodes, edges) => {
+  const parents = new Map(nodes.map((n) => [n.data.id, []]));
+  const children = new Map(nodes.map((n) => [n.data.id, []]));
+  edges.forEach(({ data }) => {
+    parents.get(data.target).push(data.source);
+    children.get(data.source).push(data.target);
+  });
+
+  const level = new Map();
+  const levelOf = (id) => {
+    if (!level.has(id)) {
+      const ps = parents.get(id);
+      level.set(id, ps.length ? 1 + Math.max(...ps.map(levelOf)) : 0);
+    }
+    return level.get(id);
+  };
+  const layers = [];
+  nodes.forEach((n) => {
+    const l = levelOf(n.data.id);
+    (layers[l] = layers[l] || []).push(n.data.id);
+  });
+
+  const rank = new Map();
+  const setRanks = (layer) => layer.forEach((id, i) => rank.set(id, (i + 0.5) / layer.length));
+  layers.forEach(setRanks);
+  const reorder = (layer, neighbours) => {
+    const key = new Map(layer.map((id) => {
+      const ns = neighbours.get(id);
+      return [id, ns.length ? ns.reduce((sum, n) => sum + rank.get(n), 0) / ns.length : rank.get(id)];
+    }));
+    layer.sort((a, b) => key.get(a) - key.get(b));
+    setRanks(layer);
+  };
+  for (let sweep = 0; sweep < 6; sweep++) {
+    layers.slice(1).forEach((layer) => reorder(layer, parents));
+    layers.slice(0, -1).reverse().forEach((layer) => reorder(layer, children));
+  }
+
+  const size = new Map(nodes.map((n) => [n.data.id, n.data]));
+  const positions = {};
+  let y = 0;
+  layers.forEach((layer) => {
+    const height = Math.max(...layer.map((id) => size.get(id).height));
+    const total = layer.reduce((sum, id) => sum + size.get(id).width, 0) + NODE_GAP * (layer.length - 1);
+    let x = -total / 2;
+    layer.forEach((id) => {
+      const { width } = size.get(id);
+      positions[id] = { x: x + width / 2, y: y + height / 2 };
+      x += width + NODE_GAP;
+    });
+    y += height + LAYER_GAP;
+  });
+  return positions;
+};
+
+// Gene names are italicized; systematic names (used when a gene has no name) are not
+const isGeneName = (gene) => Boolean(gene.gene_name) && gene.gene_name !== gene.systematic_name;
+
 // GO-TermFinder correction methods; 'bh' only on results saved before the switch
 const CORRECTION_LABELS = {
   bonferroni: 'Bonferroni',
@@ -314,7 +415,7 @@ function GoTermFinderResultsPage() {
 
     setGraphLoading(true);
     try {
-      const data = await goTermFinderApi.getEnrichmentGraph(request, { maxNodes: 50 });
+      const data = await goTermFinderApi.getEnrichmentGraph(request);
       setGraphData(data);
       setGraphGeneratedDate(new Date());
       setShowGraph(true);
@@ -323,6 +424,19 @@ function GoTermFinderResultsPage() {
     } finally {
       setGraphLoading(false);
     }
+  };
+
+  // Show the whole graph if its labels stay readable; otherwise start at a
+  // readable zoom with the top of the graph (the root) in view
+  const fitGraph = (cy, whole = false) => {
+    cy.fit(undefined, 30);
+    if (whole || cy.zoom() >= MIN_READABLE_ZOOM) return;
+    const box = cy.elements().boundingBox();
+    cy.zoom(MIN_READABLE_ZOOM);
+    cy.pan({
+      x: cy.width() / 2 - ((box.x1 + box.x2) / 2) * MIN_READABLE_ZOOM,
+      y: 30 - box.y1 * MIN_READABLE_ZOOM,
+    });
   };
 
   // Initialize Cytoscape graph
@@ -345,7 +459,7 @@ function GoTermFinderResultsPage() {
       nodes.push({
         data: {
           id: node.goid,
-          label: node.go_term,
+          ...wrapLabel(node.go_term, GRAPH_FONT, TERM_TEXT_WIDTH),
           goid: node.goid,
           nodeType: 'goterm',
           pValue: node.p_value,
@@ -354,16 +468,15 @@ function GoTermFinderResultsPage() {
         },
       });
 
-      // Track genes for enriched terms
-      if (node.is_enriched && node.genes && node.genes.length > 0) {
-        node.genes.forEach((gene) => {
-          const geneName = gene.gene_name || gene.systematic_name;
-          if (!geneToTerms.has(geneName)) {
-            geneToTerms.set(geneName, []);
-          }
-          geneToTerms.get(geneName).push(node.goid);
-        });
-      }
+      // Track genes drawn with each enriched term: the backend gives each gene
+      // only to the most specific enriched terms it is annotated to
+      (node.graph_genes || []).forEach((gene) => {
+        const geneName = gene.gene_name || gene.systematic_name;
+        if (!geneToTerms.has(geneName)) {
+          geneToTerms.set(geneName, { named: isGeneName(gene), termIds: [] });
+        }
+        geneToTerms.get(geneName).termIds.push(node.goid);
+      });
     });
 
     // Add hierarchy edges from API
@@ -381,28 +494,29 @@ function GoTermFinderResultsPage() {
       });
     }
 
-    // Group genes by their term associations to create gene cluster nodes
+    // Group genes by their term associations to create gene cluster nodes;
+    // named and systematic names go in separate boxes so only names are italic
     const termSetToGenes = new Map();
-    geneToTerms.forEach((termIds, geneName) => {
-      const key = termIds.sort().join('|');
+    geneToTerms.forEach(({ named, termIds }, geneName) => {
+      const key = `${named}|${termIds.sort().join('|')}`;
       if (!termSetToGenes.has(key)) {
-        termSetToGenes.set(key, { genes: [], termIds });
+        termSetToGenes.set(key, { genes: [], termIds, named });
       }
       termSetToGenes.get(key).genes.push(geneName);
     });
 
     // Create gene cluster nodes and edges
     let geneNodeIdx = 0;
-    termSetToGenes.forEach(({ genes, termIds }) => {
+    termSetToGenes.forEach(({ genes, termIds, named }) => {
       const geneNodeId = `genes-${geneNodeIdx++}`;
-      const geneLabel = genes.join(' ');
 
       nodes.push({
         data: {
           id: geneNodeId,
-          label: geneLabel,
+          ...wrapLabel(genes.sort().join(' '), named ? GRAPH_ITALIC_FONT : GRAPH_FONT, GENE_TEXT_WIDTH),
           nodeType: 'gene',
           geneCount: genes.length,
+          named,
         },
       });
 
@@ -419,13 +533,7 @@ function GoTermFinderResultsPage() {
       });
     });
 
-    // Find root node (node with no incoming hierarchy edges)
-    const nodesWithParents = new Set(
-      edges.filter(e => e.data.edgeType === 'hierarchy').map(e => e.data.target)
-    );
-    const rootNodes = nodes
-      .filter(n => n.data.nodeType === 'goterm' && !nodesWithParents.has(n.data.id))
-      .map(n => n.data.id);
+    const positions = layeredPositions(nodes, edges);
 
     // Create Cytoscape instance
     const cy = cytoscape({
@@ -437,9 +545,10 @@ function GoTermFinderResultsPage() {
           style: {
             'label': 'data(label)',
             'text-wrap': 'wrap',
-            'text-max-width': '130px',
-            'font-size': '10px',
-            'font-family': 'monospace',
+            'text-max-width': `${TERM_TEXT_WIDTH + 10}px`,
+            'font-size': '14px',
+            'font-family': '"Segoe UI", system-ui, -apple-system, sans-serif',
+            'line-height': LINE_HEIGHT / 14,
             'text-valign': 'center',
             'text-halign': 'center',
             'background-color': (ele) => {
@@ -448,12 +557,8 @@ function GoTermFinderResultsPage() {
               return getPvalueColor(ele.data('pValue'));
             },
             'color': PVALUE_COLORS.textDark,
-            'width': '140px',
-            'height': (ele) => {
-              const label = ele.data('label') || '';
-              const lines = Math.ceil(label.length / 16);
-              return Math.max(45, lines * 14 + 16) + 'px';
-            },
+            'width': 'data(width)',
+            'height': 'data(height)',
             'shape': 'roundrectangle',
             'border-width': '1px',
             'border-color': '#666',
@@ -465,24 +570,19 @@ function GoTermFinderResultsPage() {
           style: {
             'label': 'data(label)',
             'text-wrap': 'wrap',
-            'text-max-width': '180px',
-            'font-size': '9px',
-            'font-family': 'monospace',
+            'text-max-width': `${GENE_TEXT_WIDTH + 10}px`,
+            'font-size': '14px',
+            'font-family': '"Segoe UI", system-ui, -apple-system, sans-serif',
+            'font-style': (ele) => (ele.data('named') ? 'italic' : 'normal'),
+            'line-height': LINE_HEIGHT / 14,
             'text-valign': 'center',
             'text-halign': 'center',
             'background-color': PVALUE_COLORS.gene,
             'color': PVALUE_COLORS.textDark,
-            'width': (ele) => {
-              const label = ele.data('label') || '';
-              return Math.max(80, Math.min(220, label.length * 5 + 16)) + 'px';
-            },
-            'height': (ele) => {
-              const label = ele.data('label') || '';
-              const words = label.split(' ').length;
-              const lines = Math.ceil(words / 5);
-              return Math.max(25, lines * 12 + 8) + 'px';
-            },
-            'shape': 'roundrectangle',
+            'width': 'data(width)',
+            'height': 'data(height)',
+            // Square corners set gene boxes apart from the rounded GO term boxes
+            'shape': 'rectangle',
             'border-width': '1px',
             'border-color': '#999',
           },
@@ -507,15 +607,12 @@ function GoTermFinderResultsPage() {
         },
       ],
       layout: {
-        name: 'breadthfirst',
-        directed: true,
-        spacingFactor: 1.3,
-        avoidOverlap: true,
-        roots: rootNodes.length > 0 ? rootNodes : undefined,
+        name: 'preset',
+        positions: (node) => positions[node.id()],
       },
       userZoomingEnabled: true,
       userPanningEnabled: true,
-      minZoom: 0.15,
+      minZoom: 0.1,
       maxZoom: 3,
     });
 
@@ -529,10 +626,8 @@ function GoTermFinderResultsPage() {
 
     cyRef.current = cy;
 
-    // Fit graph after layout
-    setTimeout(() => {
-      cy.fit(undefined, 30);
-    }, 100);
+    // Fit graph after layout, but not so far out that the labels are unreadable
+    setTimeout(() => fitGraph(cy), 100);
 
     return () => {
       if (cyRef.current) {
@@ -679,9 +774,31 @@ function GoTermFinderResultsPage() {
           <div className="graph-section">
             <h2>GO Enrichment Graph</h2>
             <p className="graph-description">
-              Nodes in the graph are color-coded according to their p-value.
-              Genes are shown with the GO term(s) to which they are directly annotated.
+              Nodes in the graph are color-coded according to their p-value. Each gene (square box) is shown
+              with the most specific enriched GO term(s) it is annotated to.
             </p>
+            {graphData && graphData.shown_enriched < graphData.total_enriched && (
+              <p className="graph-description">
+                Showing the {graphData.shown_enriched} most significant of {graphData.total_enriched} enriched
+                terms.
+              </p>
+            )}
+            <div className="graph-controls">
+              <button
+                type="button"
+                className="graph-control-btn"
+                onClick={() => cyRef.current && fitGraph(cyRef.current, true)}
+              >
+                Show whole graph
+              </button>
+              <button
+                type="button"
+                className="graph-control-btn"
+                onClick={() => cyRef.current && fitGraph(cyRef.current)}
+              >
+                Readable size
+              </button>
+            </div>
             <div className="graph-container" ref={graphContainerRef}></div>
             <div className="graph-footer">
               <div className="pvalue-legend">
