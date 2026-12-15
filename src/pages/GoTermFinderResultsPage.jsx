@@ -37,6 +37,14 @@ const getPvalueColor = (pValue) => {
 
 const GENES_TO_SHOW = 5;
 
+// GO-TermFinder correction methods; 'bh' only on results saved before the switch
+const CORRECTION_LABELS = {
+  bonferroni: 'Bonferroni',
+  simulation: 'Simulation (1,000 random gene lists)',
+  bh: 'Benjamini-Hochberg',
+  none: 'None',
+};
+
 // Cell renderer for GO Term column
 const GoTermRenderer = (props) => {
   const { data } = props;
@@ -239,13 +247,14 @@ function GoTermFinderResultsPage() {
       },
     ];
 
-    // Add FDR column if correction method is not 'none'
+    // Corrected p-value column (Bonferroni or simulation) unless no correction was applied
     if (results?.result?.correction_method !== 'none') {
       cols.push({
-        headerName: 'FDR',
+        headerName: results?.result?.correction_method === 'bonferroni' ? 'Bonferroni P' : 'Corrected P',
+        headerTooltip: `${CORRECTION_LABELS[results?.result?.correction_method] || 'Corrected'} p-value`,
         field: 'fdr',
-        flex: 0.9,
-        minWidth: 85,
+        flex: 1,
+        minWidth: 110,
         cellStyle: { textAlign: 'center', fontFamily: 'monospace', padding: '8px' },
         valueFormatter: (params) => params.value != null ? params.value.toExponential(2) : 'N/A',
       });
@@ -631,11 +640,7 @@ function GoTermFinderResultsPage() {
             <div className="summary-item">
               <span className="label">Correction method:</span>
               <span className="value">
-                {result.correction_method === 'bh'
-                  ? 'Benjamini-Hochberg'
-                  : result.correction_method === 'bonferroni'
-                  ? 'Bonferroni'
-                  : 'None'}
+                {CORRECTION_LABELS[result.correction_method] || 'None'}
               </span>
             </div>
             <div className="summary-item">

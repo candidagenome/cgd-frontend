@@ -16,6 +16,16 @@ const ROWS_PER_PAGE = 10;
  * @param {Function} [props.onClose] - Callback when panel is closed (omit to hide the close button)
  * @param {Function} props.onRetry - Callback to retry analysis
  */
+// Column label for each result's corrected p-value: GO enrichment uses
+// GO-TermFinder's Bonferroni (or simulation) correction, the others
+// Benjamini-Hochberg FDR
+const CORRECTED_LABELS = {
+  bonferroni: 'Bonferroni p',
+  simulation: 'Simulation p',
+  bh: 'FDR',
+  none: 'Corrected p',
+};
+
 function EnrichmentResultsPanel({
   title,
   type,
@@ -324,7 +334,7 @@ function EnrichmentResultsPanel({
                             className={`sortable ${sortField === 'fdr' ? 'sorted' : ''}`}
                             onClick={() => handleSort('fdr')}
                           >
-                            FDR
+                            {CORRECTED_LABELS[data?.result?.correction_method] || 'FDR'}
                             {sortField === 'fdr' && (
                               <span className="sort-icon">{sortDirection === 'asc' ? ' ↑' : ' ↓'}</span>
                             )}

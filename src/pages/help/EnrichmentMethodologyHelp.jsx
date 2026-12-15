@@ -78,11 +78,13 @@ function EnrichmentMethodologyHelp() {
           <p>
             Every term annotated to enough genes in your list (see below) is tested, often hundreds
             of terms at once, so some small p-values are expected by chance alone. P-values are therefore
-            adjusted for the number of terms tested. By default CGD uses the Benjamini-Hochberg
-            method; the adjusted value is shown as the <strong>FDR</strong> (false discovery rate).
-            An FDR of 0.05 means that about 5% of the terms listed at that level are expected to be
-            false positives. The GO Term Finder also offers the stricter Bonferroni correction, or no
-            correction.
+            adjusted for the number of terms tested. GO enrichment (the GO Term Finder, the Gene List
+            Workbench and locus pages) uses GO::TermFinder&apos;s <strong>Bonferroni</strong> correction:
+            the p-value multiplied by the number of terms tested in that ontology, capped at 1. The GO
+            Term Finder also offers a simulation correction, or no correction. Phenotype, regulator and
+            protein domain enrichment use the Benjamini-Hochberg method; the adjusted value is shown as
+            the <strong>FDR</strong> (false discovery rate). An FDR of 0.05 means that about 5% of the
+            terms listed at that level are expected to be false positives.
           </p>
         </div>
 
@@ -91,13 +93,12 @@ function EnrichmentMethodologyHelp() {
           <p>A term is listed only when both of these are true:</p>
           <ol>
             <li>
-              enough genes in your list are annotated to it: at least <strong>2</strong> in the Gene
-              List Workbench and on locus pages; set by "Min genes" in the GO Term Finder
-              (default 1), and
+              enough genes in your list are annotated to it: at least <strong>2</strong> (in the GO Term
+              Finder, &quot;Min genes&quot; can raise this), and
             </li>
             <li>
-              its corrected value (FDR) is at or below the cutoff: set by &quot;Enrichment FDR
-              cutoff&quot; in the Gene List Workbench (0.01, 0.05, 0.1 or 0.2; default 0.05);
+              its corrected value (Bonferroni p-value for GO, FDR otherwise) is at or below the cutoff:
+              set by &quot;Enrichment cutoff&quot; in the Gene List Workbench (0.01, 0.05, 0.1 or 0.2; default 0.05);
               0.05 on locus pages; set by &quot;P-value&quot; in the GO Term Finder (default 0.01).
             </li>
           </ol>
@@ -113,14 +114,23 @@ function EnrichmentMethodologyHelp() {
           <h2 id="go-enrichment">GO enrichment</h2>
           <ul>
             <li>
-              Biological process, molecular function and cellular component terms are all tested;
-              results can be filtered by aspect.
+              Calculated with{' '}
+              <a href="https://github.com/gsherloc/go-termfinder-python" target="_blank" rel="noopener noreferrer">
+                GO::TermFinder
+              </a>
+              , the method of the original GO Term Finder.
+            </li>
+            <li>
+              Biological process, molecular function and cellular component terms are all tested,
+              each ontology separately (the Bonferroni correction counts the terms tested in that
+              ontology); results can be filtered by aspect.
             </li>
             <li>
               A gene annotated to a specific term also counts for all of that term's more general
               (ancestor) terms. For example, a gene annotated to "regulation of chitin biosynthetic
               process" also counts toward "regulation of biosynthetic process". This is why broad
-              terms often appear alongside specific ones.
+              terms often appear alongside specific ones. Annotations with the NOT qualifier are not
+              counted.
             </li>
             <li>
               All annotations are used by default, including computational (IEA) annotations. The{' '}
@@ -235,8 +245,11 @@ function EnrichmentMethodologyHelp() {
                 <td>Hypergeometric p-value for that term alone, before correction</td>
               </tr>
               <tr>
-                <td>FDR</td>
-                <td>The p-value corrected for the number of terms tested; terms are listed when this is below the cutoff</td>
+                <td>Bonferroni p / FDR</td>
+                <td>
+                  The p-value corrected for the number of terms tested (Bonferroni for GO, Benjamini-Hochberg
+                  FDR for the other tabs); terms are listed when this is at or below the cutoff
+                </td>
               </tr>
               <tr>
                 <td>Genes</td>
@@ -252,7 +265,7 @@ function EnrichmentMethodologyHelp() {
             The summary line above the table shows how many of your genes have annotations of that
             kind (for regulators, a regulator with the chosen evidence), how many terms were tested
             (those annotated to at least 2 of your genes), how many of those are enriched, and the
-            background size. The line below the table repeats the FDR cutoff and background.
+            background size. The line below the table repeats the cutoff and background.
           </p>
         </div>
 

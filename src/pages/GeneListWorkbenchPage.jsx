@@ -37,7 +37,8 @@ const MAX_HEATMAP_GENES = 50;
 // 10000); if that is out of date the server reads live and allows 200
 const MAX_MATRIX_GENES = 10000;
 
-// Every enrichment: Benjamini-Hochberg FDR at the chosen cutoff, 2+ genes per term
+// Every enrichment: 2+ genes per term, corrected value at or below the chosen cutoff.
+// GO uses GO-TermFinder's Bonferroni correction; the others Benjamini-Hochberg FDR.
 const ENRICHMENT_BASE = { correction_method: 'bh', min_genes_in_term: 2 };
 const FDR_CUTOFFS = [0.01, 0.05, 0.1, 0.2];
 
@@ -639,6 +640,7 @@ const GeneListWorkbenchPage = () => {
         organism_no: geneSet.organismNo,
         ontology: 'all',
         ...enrichmentParams,
+        correction_method: 'bonferroni',
       });
       setGoResult({ loading: false, data, error: null });
     } catch (err) {
@@ -966,13 +968,14 @@ const GeneListWorkbenchPage = () => {
     </div>
   );
 
-  const settingsCaption = (noun) => `Benjamini-Hochberg FDR ≤ ${fdrCutoff}, at least 2 genes per ${noun}; `
+  const settingsCaption = (noun, correction = 'Benjamini-Hochberg FDR') => `${correction} ≤ ${fdrCutoff}, `
+    + `at least 2 genes per ${noun}; `
     + `background: ${background ? `your list of ${background.length} genes` : 'the whole genome'}.`;
 
   const renderSettings = () => (
     <div className="workbench-settings">
       <label htmlFor="workbench-fdr" className="workbench-inline-label">
-        Enrichment FDR cutoff
+        Enrichment cutoff
         <select id="workbench-fdr" value={fdrCutoff} onChange={(e) => setFdrCutoff(parseFloat(e.target.value))}>
           {FDR_CUTOFFS.map(c => <option key={c} value={c}>{c}</option>)}
         </select>
@@ -1026,7 +1029,7 @@ const GeneListWorkbenchPage = () => {
               onRetry={runGo}
             />
             <div className="workbench-tab-actions">
-              <span>{settingsCaption('term')}</span>
+              <span>{settingsCaption('term', 'Bonferroni-corrected p-value')}</span>
               <Link to="/help/enrichment-methodology#go-enrichment" className="workbench-link">
                 How is this calculated?
               </Link>

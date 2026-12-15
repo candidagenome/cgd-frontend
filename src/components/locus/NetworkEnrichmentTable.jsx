@@ -51,8 +51,11 @@ const GenesRenderer = (props) => {
  * @param {boolean} showCategory - show the Category column
  * @param {boolean} showFold - show the Fold-enrichment column
  * @param {number} pageSize - rows per page (enables pagination when set)
+ * @param {string} correctedLabel - header of the corrected p-value column (fdr field)
  */
-function NetworkEnrichmentTable({ rows, showCategory = true, showFold = true, pageSize = null }) {
+function NetworkEnrichmentTable({
+  rows, showCategory = true, showFold = true, pageSize = null, correctedLabel = 'FDR',
+}) {
   const gridRef = useRef(null);
   const [expanded, setExpanded] = useState(new Set());
 
@@ -102,7 +105,7 @@ function NetworkEnrichmentTable({ rows, showCategory = true, showFold = true, pa
       });
     }
     cols.push({
-      headerName: 'FDR', field: 'fdr', width: 95, type: 'numericColumn',
+      headerName: correctedLabel, field: 'fdr', width: 95, type: 'numericColumn',
       valueFormatter: (p) => fmtPval(p.value),
     });
     cols.push({
@@ -110,7 +113,7 @@ function NetworkEnrichmentTable({ rows, showCategory = true, showFold = true, pa
       sortable: false, wrapText: true, autoHeight: true, cellRenderer: GenesRenderer,
     });
     return cols;
-  }, [showCategory, showFold]);
+  }, [showCategory, showFold, correctedLabel]);
 
   const defaultColDef = useMemo(() => ({ sortable: true, resizable: true }), []);
 

@@ -23,8 +23,8 @@ function GoTermFinderSearchPage() {
     evidence_codes: [],
     annotation_types: ['manually_curated', 'high_throughput', 'computational'],
     p_value_cutoff: 0.01,
-    correction_method: 'bh',
-    min_genes_in_term: 1,
+    correction_method: 'bonferroni',
+    min_genes_in_term: 2,
   });
 
   // Load config on mount
@@ -255,8 +255,11 @@ function GoTermFinderSearchPage() {
 
         <p className="page-description">
           Find statistically significant Gene Ontology (GO) terms associated with a list of genes.
-          Uses the hypergeometric distribution to identify enriched terms, with optional multiple
-          testing correction. <Link to="/help/go-term-finder">Help</Link>
+          Uses{' '}
+          <a href="https://github.com/gsherloc/go-termfinder-python" target="_blank" rel="noopener noreferrer">
+            GO::TermFinder
+          </a>{' '}
+          (hypergeometric test, Bonferroni correction by default). <Link to="/help/go-term-finder">Help</Link>
         </p>
 
         {error && (
@@ -553,7 +556,7 @@ function GoTermFinderSearchPage() {
                   id="min_genes"
                   value={formData.min_genes_in_term}
                   onChange={(e) => handleInputChange('min_genes_in_term', e.target.value)}
-                  min={1}
+                  min={2}
                   max={10}
                 />
               </div>
@@ -578,8 +581,8 @@ function GoTermFinderSearchPage() {
                   evidence_codes: [],
                   annotation_types: ['manually_curated', 'high_throughput', 'computational'],
                   p_value_cutoff: 0.01,
-                  correction_method: 'bh',
-                  min_genes_in_term: 1,
+                  correction_method: 'bonferroni',
+                  min_genes_in_term: 2,
                 });
                 setValidationResult(null);
                 setError(null);
