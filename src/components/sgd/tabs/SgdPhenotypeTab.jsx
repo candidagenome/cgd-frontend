@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import SgdTable from '../SgdTable';
 import SgdNetwork from '../SgdNetwork';
-import { InfoDropdown, Loading, LoadError, SgdSection, SgdTabLayout } from '../SgdLayout';
+import { InfoDropdown, Loading, LoadError, ScHeading, SgdSection, SgdTabLayout } from '../SgdLayout';
 import { useSgdData } from '../useSgdData';
 import { locusTitle, pluralize, referenceText } from '../sgdUtils';
 import { SgdHtml, SgdLink, SgdReference } from '../sgdLinks';
@@ -238,7 +238,7 @@ function SgdPhenotypeTab({ locus }) {
       <SgdSection
         id="overview"
         level={1}
-        title={`${locusTitle(locus)} Phenotype`}
+        title={<ScHeading>{`${locusTitle(locus)} Phenotype`}</ScHeading>}
         helpLink={{ href: 'https://sites.google.com/view/yeastgenome-help/function-help/phenotypes', label: 'Phenotype Help' }}
         info={'Phenotype annotations for a gene are curated single mutant phenotypes that require an observable (e.g., "cell shape"), a qualifier (e.g., "abnormal"), a mutant type (e.g., null), strain background, and a reference. In addition, annotations are classified as classical genetics or high-throughput (e.g., large scale survey, systematic mutation set). Whenever possible, allele information and additional details are provided.'}
       >

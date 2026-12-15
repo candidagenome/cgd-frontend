@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import SgdTable, { DownloadIcon } from '../SgdTable';
 import SgdNetwork from '../SgdNetwork';
 import { downloadTsv, locusTitle, pluralize, referenceText } from '../sgdUtils';
-import { InfoDropdown, Loading, LoadError, SgdSection, SgdTabLayout } from '../SgdLayout';
+import { InfoDropdown, Loading, LoadError, ScHeading, SgdSection, SgdTabLayout } from '../SgdLayout';
 import { useSgdData } from '../useSgdData';
 import { SgdHtml, SgdLink, SgdReference } from '../sgdLinks';
 import InteractionVenn from './SgdInteractionVenn';
@@ -292,7 +292,7 @@ function SgdInteractionTab({ locus }) {
       <SgdSection
         id="overview"
         level={1}
-        title={`${locusTitle(locus)} Interactions`}
+        title={<ScHeading>{`${locusTitle(locus)} Interactions`}</ScHeading>}
         helpLink={{ href: 'https://sites.google.com/view/yeastgenome-help/function-help/interactions', label: 'Interaction Help' }}
         info="Interaction annotations are curated by BioGRID and include physical or genetic interactions observed between at least two genes. An interaction annotation is composed of the interaction type, name of the interactor, assay type (e.g., Two-Hybrid), annotation type (e.g., manual or high-throughput), and a reference. Experimental details, phenotype, modification, and multiple mutant information are included when available."
       >

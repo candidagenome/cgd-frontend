@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import SgdTable from '../SgdTable';
-import { Loading, LoadError, SgdSection, SgdTabLayout } from '../SgdLayout';
+import { Loading, LoadError, ScHeading, SgdSection, SgdTabLayout } from '../SgdLayout';
 import { useSgdData } from '../useSgdData';
 import { SgdHtml, SgdLink } from '../sgdLinks';
 import { SGD_SITE, locusTitle } from '../sgdUtils';
@@ -237,7 +237,7 @@ function SgdHomologyTab({ locus }) {
   return (
     <SgdTabLayout locus={locus} sections={sections}>
       <section id="overview" className="sgd-section">
-        <h1>{isStandardName ? `${locusTitle(locus)} Homology` : locus.display_name}</h1>
+        <h1><ScHeading>{isStandardName ? `${locusTitle(locus)} Homology` : locus.display_name}</ScHeading></h1>
         <hr />
         <HomologyOverview locus={locus} />
       </section>

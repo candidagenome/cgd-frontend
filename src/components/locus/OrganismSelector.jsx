@@ -233,11 +233,11 @@ function OrganismSelector({
           {context === 'locus' && (
             sgdOrtholog ? (
               <option value={`${SGD_ORTHOLOG_PREFIX}${sgdOrtholog.sgdid}`}>
-                {SGD_ORGANISM}
+                {SGD_ORGANISM} (SGD)
               </option>
             ) : (
               <option value={`${NO_ORTHOLOG_PREFIX}${SGD_ORGANISM}`} disabled style={{ color: '#999' }}>
-                {SGD_ORGANISM}
+                {SGD_ORGANISM} (SGD)
               </option>
             )
           )}

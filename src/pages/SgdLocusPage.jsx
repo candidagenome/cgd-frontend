@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useSgdLocus } from '../components/sgd/useSgdData';
 import { SC_LOCUS_BASE, SGD_SITE, locusTitle } from '../components/sgd/sgdUtils';
-import { SGD_ORGANISM } from '../constants/organisms';
+import { SGD_ORGANISM, SPECIES_ABBREV } from '../constants/organisms';
 import locusApi from '../api/locusApi';
 import { applySeo } from '../utils/seo';
 import './SgdLocusPage.css';
@@ -46,38 +46,50 @@ const CGD_ORGANISM_ORDER = [
 ];
 
 /**
- * Organism selector for the S. cerevisiae page, matching the CGD locus page
- * selector: S. cerevisiae is selected; Candida organisms with an ortholog of
- * this gene navigate to that CGD locus.
+ * Candida orthologs of an SGD gene, keyed by organism:
+ * { organism: { feature_name, gene_name } }. SGD gene -> its Candida
+ * ortholog(s), then that locus's orthologs in the other Candida species.
  */
-function ScOrganismSelector({ sgdid }) {
-  const navigate = useNavigate();
+function useCandidaOrthologs(sgdid) {
   // Keyed by SGDID so a previous gene's orthologs are never shown.
   const [resolved, setResolved] = useState({ sgdid: null, orthologs: {} });
 
   useEffect(() => {
+    if (!sgdid) return undefined;
     let cancelled = false;
-    // SGD gene -> its Candida ortholog(s), then that locus's orthologs in the
-    // other Candida species.
     locusApi.resolveSyntenyTarget({ sgdid, source: 'SGD' })
       .then(async (res) => {
         const map = {};
+        const add = (organism, featureName, geneName) => {
+          if (organism && featureName && !map[organism]) {
+            map[organism] = { feature_name: featureName, gene_name: geneName || null };
+          }
+        };
         const direct = [res?.target, ...(res?.candidates || [])].filter(Boolean);
-        direct.forEach((c) => {
-          if (!map[c.organism]) map[c.organism] = c.feature_name;
-        });
+        direct.forEach((c) => add(c.organism, c.feature_name, c.gene_name));
         if (direct.length > 0) {
           const more = await locusApi.getOrthologOrganisms(direct[0].feature_name).catch(() => null);
-          (more?.organisms || []).forEach((o) => {
-            if (!map[o.organism]) map[o.organism] = o.feature_name;
-          });
+          (more?.organisms || []).forEach((o) => add(o.organism, o.feature_name, o.gene_name));
         }
         if (!cancelled) setResolved({ sgdid, orthologs: map });
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setResolved({ sgdid, orthologs: {} });
+      });
     return () => { cancelled = true; };
   }, [sgdid]);
-  const orthologs = resolved.sgdid === sgdid ? resolved.orthologs : {};
+
+  return resolved.sgdid === sgdid ? resolved.orthologs : null;
+}
+
+/**
+ * Organism selector for the S. cerevisiae page, matching the CGD locus page
+ * selector: S. cerevisiae is selected; Candida organisms with an ortholog of
+ * this gene navigate to that CGD locus.
+ */
+function ScOrganismSelector({ orthologs }) {
+  const navigate = useNavigate();
+  const found = orthologs || {};
 
   return (
     <div className="organism-selector sgd-organism-selector">
@@ -86,16 +98,63 @@ function ScOrganismSelector({ sgdid }) {
         id="organism-select-sgd"
         className="organism-dropdown"
         value={SGD_ORGANISM}
-        onChange={(e) => { if (orthologs[e.target.value]) navigate(`/locus/${orthologs[e.target.value]}`); }}
+        onChange={(e) => { if (found[e.target.value]) navigate(`/locus/${found[e.target.value].feature_name}`); }}
       >
         {CGD_ORGANISM_ORDER.map((org) => (
-          <option key={org} value={org} disabled={!orthologs[org]} style={orthologs[org] ? undefined : { color: '#999' }}>
+          <option key={org} value={org} disabled={!found[org]} style={found[org] ? undefined : { color: '#999' }}>
             {org}
           </option>
         ))}
-        <option value={SGD_ORGANISM}>{SGD_ORGANISM}</option>
+        <option value={SGD_ORGANISM}>{SGD_ORGANISM} (SGD)</option>
       </select>
     </div>
+  );
+}
+
+/** One line linking to this gene's orthologs on the CGD locus pages, Candida species in CGD's order. */
+function CandidaOrthologs({ orthologs }) {
+  if (!orthologs) return <div className="sgd-candida-orthologs sgd-muted">Looking up <em>Candida</em> orthologs…</div>;
+  const orgs = CGD_ORGANISM_ORDER.filter((org) => orthologs[org]);
+  return (
+    <div className="sgd-candida-orthologs">
+      <strong><em>Candida</em> orthologs in CGD:</strong>{' '}
+      {orgs.length === 0 ? (
+        <span className="sgd-muted">none found</span>
+      ) : orgs.map((org, i) => {
+        const o = orthologs[org];
+        return (
+          <React.Fragment key={org}>
+            {i > 0 && ' · '}
+            <span className="sgd-ortholog">
+              <em>{SPECIES_ABBREV[org] || org}</em>{' '}
+              <Link to={`/locus/${o.feature_name}`}>
+                {o.gene_name && o.gene_name !== o.feature_name ? `${o.gene_name} (${o.feature_name})` : o.feature_name}
+              </Link>
+            </span>
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+const SLOW_SGD_MS = 8000;
+
+/** Shown when SGD is slow to answer, with a way to go straight to SGD. */
+function SlowSgdNotice({ id }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_SGD_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!slow) return null;
+  return (
+    <p className="sgd-slow-notice">
+      SGD is taking longer than usual to respond. You can keep waiting, or{' '}
+      <a href={`${SGD_SITE}/locus/${encodeURIComponent(id)}`} target="_blank" rel="noopener noreferrer">
+        open this gene at SGD &#x2197;
+      </a>
+    </p>
   );
 }
 
@@ -103,6 +162,7 @@ function SgdLocusPage() {
   const { id, tab: tabPath = '' } = useParams();
   const navigate = useNavigate();
   const { locus, tabs, loading, error, notFound } = useSgdLocus(id);
+  const orthologs = useCandidaOrthologs(locus?.sgdid);
 
   const activeTab = SGD_TABS.find((t) => t.path === tabPath) || SGD_TABS[0];
 
@@ -151,7 +211,8 @@ function SgdLocusPage() {
       <div className="sgd-page">
         <div className="loading-page">
           <div className="loading-spinner" />
-          <p>Loading <strong>{id}</strong> from SGD…</p>
+          <p>Loading <em>S. cerevisiae</em> <strong>{id}</strong> from SGD…</p>
+          <SlowSgdNotice id={id} />
         </div>
       </div>
     );
@@ -168,6 +229,11 @@ function SgdLocusPage() {
               : <>S. cerevisiae data could not be loaded from SGD right now ({error}). Please try again later.</>}
           </p>
           <div className="error-actions">
+            {!notFound && (
+              <a href={`${SGD_SITE}/locus/${encodeURIComponent(id)}`} target="_blank" rel="noopener noreferrer" className="btn-search">
+                Open {id} at SGD &#x2197;
+              </a>
+            )}{' '}
             <Link to={`/search/results?query=${encodeURIComponent(id)}`} className="btn-search">Search CGD</Link>
           </div>
         </div>
@@ -183,13 +249,17 @@ function SgdLocusPage() {
     <div className="sgd-page">
       <div className="sgd-source-banner">
         <span>
-          <em>Saccharomyces cerevisiae</em> S288C gene. Data shown live from the{' '}
+          <span className="sgd-banner-organism">
+            <em>Saccharomyces cerevisiae</em> S288C gene
+          </span>{' '}
+          &ndash; not a <em>Candida</em> gene. Data shown live from the{' '}
           <a href={SGD_SITE} target="_blank" rel="noopener noreferrer">Saccharomyces Genome Database (SGD)</a>.
         </span>
         <a href={sgdUrl} target="_blank" rel="noopener noreferrer" className="sgd-view-at-sgd">View this page at SGD &#x2197;</a>
+        <CandidaOrthologs orthologs={orthologs} />
       </div>
 
-      <ScOrganismSelector sgdid={locus.sgdid} />
+      <ScOrganismSelector orthologs={orthologs} />
 
       <nav className="sgd-tab-nav">
         <ul className={`tabs ${visibleTabs.length > 10 ? 'sgd-tabs_small' : 'sgd-tabs'}`}>

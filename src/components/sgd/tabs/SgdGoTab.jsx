@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import SgdTable, { DownloadIcon } from '../SgdTable';
 import { downloadTsv, locusTitle, pluralize, referenceText } from '../sgdUtils';
 import SgdNetwork from '../SgdNetwork';
-import { Loading, LoadError, SgdSection, SgdTabLayout } from '../SgdLayout';
+import { Loading, LoadError, ScHeading, SgdSection, SgdTabLayout } from '../SgdLayout';
 import { useSgdData } from '../useSgdData';
 import { SgdHtml, SgdLink, SgdReference } from '../sgdLinks';
 
@@ -253,7 +253,7 @@ function SgdGoTab({ locus }) {
       <SgdSection
         id="overview"
         level={1}
-        title={`${locusTitle(locus)} Gene Ontology`}
+        title={<ScHeading>{`${locusTitle(locus)} Gene Ontology`}</ScHeading>}
         helpLink={{ href: 'https://sites.google.com/view/yeastgenome-help/function-help/gene-ontology-go', label: 'Gene Ontology Help' }}
         info="GO Annotations consist of four mandatory components: a gene product, a term from one of the three Gene Ontology (GO) controlled vocabularies (Molecular Function, Biological Process, and Cellular Component), a reference, and an evidence code. SGD has manually curated and high-throughput GO Annotations, both derived from the literature, as well as computational, or predicted, annotations."
       >

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import SgdTable, { DownloadIcon } from '../SgdTable';
 import { downloadTsv, locusTitle, referenceText, SGD_SITE } from '../sgdUtils';
-import { InfoDropdown, Loading, LoadError, SgdSection, SgdTabLayout } from '../SgdLayout';
+import { InfoDropdown, Loading, LoadError, ScHeading, SgdSection, SgdTabLayout } from '../SgdLayout';
 import { useSgdData } from '../useSgdData';
 import { SgdHtml, SgdLink, SgdReference } from '../sgdLinks';
 import { BiblioRefs, ResourcesPanel } from './sgdTabHelpers';
@@ -542,7 +542,7 @@ function SgdSequenceTab({ locus }) {
       <SgdSection
         id="overview"
         level={1}
-        title={`${locusTitle(locus)} Sequence`}
+        title={<ScHeading>{`${locusTitle(locus)} Sequence`}</ScHeading>}
         helpLink={{ href: 'https://sites.google.com/view/yeastgenome-help/sequence-help', label: 'Sequence Help' }}
         info="Sequences and genome annotation information for Reference Strain S288C and a select set of Alternative References."
       >

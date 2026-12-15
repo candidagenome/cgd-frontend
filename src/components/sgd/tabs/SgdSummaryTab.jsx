@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { InfoDropdown, SgdSection, SgdTabLayout } from '../SgdLayout';
+import { InfoDropdown, ScHeading, SgdSection, SgdTabLayout } from '../SgdLayout';
 import InteractionVenn from './SgdInteractionVenn';
 import { HistoryTable, SummarySequenceViz } from './SgdSequenceTab';
 import { SummaryExpressionChart } from './SgdExpressionTab';
@@ -197,7 +197,7 @@ function SgdSummaryTab({ locus, tabs }) {
   return (
     <SgdTabLayout locus={locus} sections={sections}>
       <section id="overview" className="sgd-section">
-        <h1>{isStandardName ? `${locusTitle(locus)} Overview` : locus.display_name}</h1>
+        <h1><ScHeading>{isStandardName ? `${locusTitle(locus)} Overview` : locus.display_name}</ScHeading></h1>
         <hr />
         <dl className="key-value">
           {locus.reserved_name && (

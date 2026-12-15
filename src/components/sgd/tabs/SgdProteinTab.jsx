@@ -2,7 +2,7 @@ import React, { Suspense, lazy, useMemo, useState } from 'react';
 import SgdTable, { DownloadIcon } from '../SgdTable';
 import { downloadTsv, locusTitle } from '../sgdUtils';
 import SgdNetwork from '../SgdNetwork';
-import { Loading, LoadError, SgdSection, SgdTabLayout } from '../SgdLayout';
+import { Loading, LoadError, ScHeading, SgdSection, SgdTabLayout } from '../SgdLayout';
 import { useSgdData } from '../useSgdData';
 import { SgdHtml, SgdLink } from '../sgdLinks';
 import { BiblioRefs, ResourcesPanel } from './sgdTabHelpers';
@@ -595,7 +595,7 @@ function SgdProteinTab({ locus }) {
       <SgdSection
         id="overview"
         level={1}
-        title={`${locusTitle(locus)} Protein`}
+        title={<ScHeading>{`${locusTitle(locus)} Protein`}</ScHeading>}
         helpLink={{ href: 'https://sites.google.com/view/yeastgenome-help/function-help/protein-information', label: 'Protein Help' }}
         info="Protein abundance data, domains, shared domains with other proteins, protein sequence retrieval for various strains, sequence-based physico-chemical properties, protein modification sites, and external identifiers for the protein."
       >

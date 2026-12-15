@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import SgdTable from '../SgdTable';
 import SgdNetwork from '../SgdNetwork';
-import { Loading, LoadError, SgdSection, SgdTabLayout } from '../SgdLayout';
+import { Loading, LoadError, ScHeading, SgdSection, SgdTabLayout } from '../SgdLayout';
 import { useSgdData } from '../useSgdData';
 import { locusTitle, pluralize, referenceText } from '../sgdUtils';
 import { SgdHtml, SgdLink, SgdReference } from '../sgdLinks';
@@ -246,7 +246,7 @@ function SgdRegulationTab({ locus }) {
       <SgdSection
         id="overview"
         level={1}
-        title={`${locusTitle(locus)} Regulation`}
+        title={<ScHeading>{`${locusTitle(locus)} Regulation`}</ScHeading>}
         helpLink={{ href: 'https://sites.google.com/view/yeastgenome-help/function-help/regulation', label: 'Regulation Help' }}
         info="Transcriptional regulation information for a gene, including any predicted DNA binding site motifs (YeTFaSCo) for the gene's protein product, as well as any of its targets (genes it regulates) or regulators (genes that regulate it), based on experimental evidence. For genes with regulatory targets, shared GO Biological Process terms for these targets are listed."
       >

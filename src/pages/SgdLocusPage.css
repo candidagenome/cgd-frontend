@@ -44,6 +44,7 @@
 .sgd-page small { font-size: 80%; color: #555; }
 
 /* Source banner + organism selector */
+/* Says plainly that this is an S. cerevisiae gene, not the Candida gene of the same name */
 .sgd-source-banner {
   display: flex;
   flex-wrap: wrap;
@@ -51,12 +52,28 @@
   justify-content: space-between;
   align-items: center;
   margin: 12px 0 8px;
-  padding: 8px 12px;
-  background: #f4f3fa;
-  border-left: 4px solid var(--sgd-topbar);
-  font-size: 0.9rem;
+  padding: 10px 14px;
+  background: #fdf3d7;
+  border: 1px solid #e8c766;
+  border-left: 6px solid #c99400;
+  border-radius: 3px;
+  font-size: 0.95rem;
 }
+.sgd-banner-organism { font-weight: 700; font-size: 1.05rem; }
 .sgd-view-at-sgd { white-space: nowrap; font-weight: 700; }
+.sgd-candida-orthologs {
+  flex-basis: 100%;
+  padding-top: 6px;
+  border-top: 1px solid #ecd9a0;
+}
+.sgd-candida-orthologs .sgd-ortholog { white-space: nowrap; }
+.sgd-muted { color: #777; }
+.sgd-heading-species {
+  font-size: 0.7em;
+  color: #8a6500;
+  margin-right: 2px;
+}
+.sgd-slow-notice { margin-top: 12px; color: #555; }
 .sgd-organism-selector { margin: 8px 0 4px; }
 
 /* Tabs (modules/_tabs.scss) */

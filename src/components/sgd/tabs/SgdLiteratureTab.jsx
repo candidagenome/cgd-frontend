@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { DownloadIcon } from '../SgdTable';
 import { downloadTsv, locusTitle, pluralize, SC_LOCUS_BASE } from '../sgdUtils';
 import SgdNetwork from '../SgdNetwork';
-import { Loading, LoadError, SgdSection, SgdTabLayout } from '../SgdLayout';
+import { Loading, LoadError, ScHeading, SgdSection, SgdTabLayout } from '../SgdLayout';
 import { useSgdData } from '../useSgdData';
 import { SgdLink } from '../sgdLinks';
 import './SgdLiteratureTab.css';
@@ -209,7 +209,7 @@ function SgdLiteratureTab({ locus }) {
       <SgdSection
         id="overview"
         level={1}
-        title={`${locusTitle(locus)} Literature`}
+        title={<ScHeading>{`${locusTitle(locus)} Literature`}</ScHeading>}
         helpLink={{ href: 'https://sites.google.com/view/yeastgenome-help/literature-help/literature-page', label: 'Literature Help' }}
         info={'All manually curated literature for the specified gene, organized by relevance to the gene and by association with specific annotations to the gene in SGD. SGD gathers references via a PubMed search for papers whose titles or abstracts contain "yeast" or "cerevisiae;" these papers are reviewed manually and linked to relevant genes and literature topics by SGD curators.'}
       >

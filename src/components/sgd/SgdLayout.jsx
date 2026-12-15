@@ -21,6 +21,18 @@ export function InfoDropdown({ children }) {
   );
 }
 
+/**
+ * Page heading prefixed with the organism, so an S. cerevisiae gene is never
+ * mistaken for the Candida gene of the same name (e.g. ACT1).
+ */
+export function ScHeading({ children }) {
+  return (
+    <>
+      <span className="sgd-heading-species"><em>S. cerevisiae</em></span> {children}
+    </>
+  );
+}
+
 /** Count label shown next to section headings ("12 entries for 9 terms"). */
 export function CountLabel({ children }) {
   if (children == null || children === '') return null;

@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import SgdTable, { DownloadIcon } from '../SgdTable';
 import { downloadTsv, locusTitle, pluralize, referenceText } from '../sgdUtils';
 import SgdNetwork from '../SgdNetwork';
-import { Loading, LoadError, SgdSection, SgdTabLayout } from '../SgdLayout';
+import { Loading, LoadError, ScHeading, SgdSection, SgdTabLayout } from '../SgdLayout';
 import { useSgdData } from '../useSgdData';
 import { SgdLink, SgdReference } from '../sgdLinks';
 
@@ -159,7 +159,7 @@ function SgdDiseaseTab({ locus }) {
       <SgdSection
         id="overview"
         level={1}
-        title={`${locusTitle(locus)} Disease`}
+        title={<ScHeading>{`${locusTitle(locus)} Disease`}</ScHeading>}
         helpLink={{ href: 'https://sites.google.com/view/yeastgenome-help/function-help/disease-ontology-do', label: 'Disease Help' }}
         info="Disease Annotations consist of three mandatory components: a gene product, a term from the Disease Ontology (DO) controlled vocabulary and an evidence code. SGD provides manually curated DO Annotations derived from the literature."
       >

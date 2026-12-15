@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import SgdTable from '../SgdTable';
 import SgdNetwork from '../SgdNetwork';
-import { InfoDropdown, Loading, LoadError, SgdSection, SgdTabLayout } from '../SgdLayout';
+import { InfoDropdown, Loading, LoadError, ScHeading, SgdSection, SgdTabLayout } from '../SgdLayout';
 import { useSgdData } from '../useSgdData';
 import { locusTitle, pluralize, referenceText } from '../sgdUtils';
 import { SgdHtml, SgdLink, SgdReference } from '../sgdLinks';
@@ -260,7 +260,7 @@ function SgdExpressionTab({ locus }) {
       <SgdSection
         id="overview"
         level={1}
-        title={`${locusTitle(locus)} Expression`}
+        title={<ScHeading>{`${locusTitle(locus)} Expression`}</ScHeading>}
         helpLink={{ href: 'https://sites.google.com/view/yeastgenome-help/function-help/expression-data', label: 'Expression Help' }}
         info="Referenced datasets may contain one or more condition(s), and as a result there may be a greater number of conditions than datasets represented in a single clickable histogram bar. The histogram division at 0.0 separates the down-regulated (green) conditions and datasets from those that are up-regulated (red). Datasets are assigned one or more categories to facilitate grouping, filtering and browsing. Expression data are derived from records contained in the Gene Expression Omnibus, and are first log2 transformed and normalized. The PCL files generated for each dataset are used to populate the expression analysis tool SPELL."
       >
