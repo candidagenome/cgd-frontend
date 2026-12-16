@@ -17,6 +17,40 @@ import { renderCitationItem, buildCitationLinks, CitationLinksBelow } from '../.
 import TopicAssignmentRow from '../../components/curation/TopicAssignmentRow';
 import CVTreeModal from '../../components/curation/CVTreeModal';
 
+const ERRORS_SHOWN = 5;
+
+// A failure report: a heading, the features that were not found (each listed
+// once, however many topics failed for it), and the individual errors, of
+// which the first few are shown with a link to show the rest.
+function FailureList({ error, style }) {
+  const [expanded, setExpanded] = useState(false);
+  if (typeof error === 'string') return <div style={style}>{error}</div>;
+
+  const { heading, lines } = error;
+  const notFound = [
+    ...new Set(lines.map((line) => line.match(/Feature '([^']+)' not found/)?.[1]).filter(Boolean)),
+  ];
+  const shown = expanded ? lines : lines.slice(0, ERRORS_SHOWN);
+  return (
+    <div style={style}>
+      {heading && <div>{heading}</div>}
+      {notFound.length > 0 && (
+        <div style={styles.notFoundSummary}>
+          <strong>Not found ({notFound.length}):</strong> {notFound.join(' ')}
+        </div>
+      )}
+      {shown.map((line, i) => (
+        <div key={i}>{line}</div>
+      ))}
+      {lines.length > ERRORS_SHOWN && (
+        <button type="button" style={styles.moreErrorsLink} onClick={() => setExpanded(!expanded)}>
+          {expanded ? 'Show fewer' : `...and ${lines.length - ERRORS_SHOWN} more`}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function LitGuideCurationPage() {
   const { featureName } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -860,11 +894,7 @@ function LitGuideCurationPage() {
       }
 
       if (totalFailed > 0) {
-        setAssignmentError(
-          `${totalFailed} assignment(s) failed:\n${errors.slice(0, 5).join('\n')}${
-            errors.length > 5 ? `\n...and ${errors.length - 5} more` : ''
-          }`
-        );
+        setAssignmentError({ heading: `${totalFailed} assignment(s) failed:`, lines: errors });
       }
     } catch (err) {
       setAssignmentError(err.response?.data?.detail || 'Failed to submit topic assignments');
@@ -1027,7 +1057,7 @@ function LitGuideCurationPage() {
       }
 
       if (errors.length > 0) {
-        setEditError(errors.slice(0, 5).join('\n'));
+        setEditError({ heading: `${errors.length} change(s) failed:`, lines: errors });
       }
     } catch (err) {
       setEditError(err.response?.data?.detail || 'Failed to save changes');
@@ -1758,7 +1788,7 @@ function LitGuideCurationPage() {
               <div style={styles.assignSuccess}>{assignmentSuccess}</div>
             )}
             {assignmentError && (
-              <div style={styles.assignError}>{assignmentError}</div>
+              <FailureList error={assignmentError} style={styles.assignError} />
             )}
             <p style={styles.assignHelp}>
               Separate multiple features by spaces or | (pipe). Topics will be applied to all
@@ -1811,7 +1841,7 @@ function LitGuideCurationPage() {
               <h3 style={styles.editTopicsHeader}>Edit Current Literature Guide Curation Topics</h3>
 
               {editSuccess && <div style={styles.editSuccess}>{editSuccess}</div>}
-              {editError && <div style={styles.editError}>{editError}</div>}
+              {editError && <FailureList error={editError} style={styles.editError} />}
 
               <div style={styles.editTopicsContent}>
                 {editRows.map((row, idx) => (
@@ -2686,6 +2716,18 @@ const styles = {
   },
   assignRows: {
     marginBottom: '0.5rem',
+  },
+  notFoundSummary: {
+    margin: '0.25rem 0 0.5rem',
+  },
+  moreErrorsLink: {
+    padding: 0,
+    background: 'none',
+    border: 'none',
+    color: '#0056b3',
+    textDecoration: 'underline',
+    cursor: 'pointer',
+    font: 'inherit',
   },
   refStatusSection: {
     display: 'flex',
