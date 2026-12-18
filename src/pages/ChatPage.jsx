@@ -78,6 +78,17 @@ function Answer({ text }) {
     : <p key={i}>{b.content}</p>));
 }
 
+const PROVIDER_NAMES = {
+  'api.groq.com': 'Groq',
+  'generativelanguage.googleapis.com': 'Google (Gemini)',
+  'openrouter.ai': 'OpenRouter',
+  'api.openai.com': 'OpenAI',
+};
+
+function providerName(host) {
+  return PROVIDER_NAMES[host] || `an external AI service (${host})`;
+}
+
 function toolSummary(tools) {
   const seen = [];
   tools.forEach(({ name, arguments: args }) => {
@@ -150,6 +161,12 @@ function ChatPage() {
       <div className="chat-caution">
         Answers are written by an AI model from CGD data looked up for each question. They can still contain
         mistakes, so check the linked CGD pages before relying on them.
+        {status?.provider && status.provider !== 'local' && (
+          <>
+            {' '}Your questions are sent to {providerName(status.provider)} to write the answers, so please do not
+            include unpublished or confidential information.
+          </>
+        )}
         {status?.model && <span className="chat-model"> Model: {status.model}.</span>}
       </div>
 
