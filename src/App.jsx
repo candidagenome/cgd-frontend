@@ -34,6 +34,7 @@ import SubmitDataPage from './pages/SubmitDataPage';
 import ExploreCGDPage from './pages/ExploreCGDPage';
 import PangenomePage from './pages/PangenomePage';
 import AiAnnotationsPage from './pages/AiAnnotationsPage';
+import ChatPage from './pages/ChatPage';
 import BrowseCategoryPage from './pages/BrowseCategoryPage';
 import SearchResultsPage from './pages/SearchResultsPage';
 import TextSearchResultsPage from './pages/TextSearchResultsPage';
@@ -237,6 +238,7 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/locus/:name" element={<LocusPage />} />
           <Route path="/ai-annotations" element={<AiAnnotationsPage />} />
+          <Route path="/chat" element={<ChatPage />} />
           {/* Address cited in the Sequora manuscript: keep it working */}
           <Route path="/sequora-annotations" element={<AiAnnotationsPage />} />
           <Route path="/sc/locus/:id" element={<SgdLocusPage />} />

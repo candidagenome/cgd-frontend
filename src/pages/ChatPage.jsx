@@ -1,0 +1,210 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import chatApi from '../api/chatApi';
+import './ChatPage.css';
+
+const EXAMPLES = [
+  'What does ALS3 do in Candida albicans?',
+  'Which Candida auris genes are involved in drug resistance?',
+  'Which C. albicans genes are needed for hyphal growth?',
+  'Which transcription factors regulate EFG1?',
+];
+
+const TOOL_LABELS = {
+  search_cgd: 'searched CGD',
+  find_genes: 'searched gene descriptions',
+  genes_with_go_term: 'listed genes for a GO term',
+  get_gene: 'gene summary',
+  get_go_annotations: 'GO annotations',
+  get_phenotypes: 'phenotypes',
+  get_references: 'literature',
+  get_interactions: 'interactions',
+  get_regulation: 'regulation',
+  get_orthologs: 'orthologs',
+  get_go_term: 'GO term',
+};
+
+// Inline Markdown the assistant uses: [text](link), **bold**, *italic*
+const INLINE_RE = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
+
+function renderInline(text, keyPrefix) {
+  const parts = [];
+  let last = 0;
+  let match;
+  INLINE_RE.lastIndex = 0;
+  while ((match = INLINE_RE.exec(text)) !== null) {
+    if (match.index > last) parts.push(text.slice(last, match.index));
+    const key = `${keyPrefix}-${match.index}`;
+    if (match[1]) {
+      const href = match[2];
+      parts.push(href.startsWith('/')
+        ? <Link key={key} to={href}>{match[1]}</Link>
+        : <a key={key} href={href} target="_blank" rel="noopener noreferrer">{match[1]}</a>);
+    } else if (match[3]) {
+      parts.push(<strong key={key}>{match[3]}</strong>);
+    } else {
+      parts.push(<em key={key}>{match[4]}</em>);
+    }
+    last = INLINE_RE.lastIndex;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts;
+}
+
+/** Paragraphs and "-" / "*" / "1." lists; everything is built as React elements (no raw HTML). */
+function Answer({ text }) {
+  const blocks = [];
+  let list = null;
+  text.split('\n').forEach((raw, i) => {
+    const line = raw.trim();
+    const item = line.match(/^(?:[-*]|\d+\.)\s+(.*)$/);
+    if (item) {
+      if (!list) {
+        list = [];
+        blocks.push({ type: 'list', items: list });
+      }
+      list.push(renderInline(item[1], `li${i}`));
+      return;
+    }
+    list = null;
+    if (line) blocks.push({ type: 'p', content: renderInline(line.replace(/^#+\s*/, ''), `p${i}`) });
+  });
+  return blocks.map((b, i) => (b.type === 'list'
+    ? <ul key={i}>{b.items.map((it, j) => <li key={j}>{it}</li>)}</ul>
+    : <p key={i}>{b.content}</p>));
+}
+
+function toolSummary(tools) {
+  const seen = [];
+  tools.forEach(({ name, arguments: args }) => {
+    const subject = args.gene || args.goid || args.keywords || args.query || '';
+    const label = `${TOOL_LABELS[name] || name}${subject ? `: ${subject}` : ''}${args.organism ? ` (${args.organism})` : ''}`;
+    if (!seen.includes(label)) seen.push(label);
+  });
+  return seen;
+}
+
+function ChatPage() {
+  const [status, setStatus] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [error, setError] = useState(null);
+  const endRef = useRef(null);
+
+  useEffect(() => {
+    chatApi.getStatus().then(setStatus).catch(() => setStatus({ enabled: false }));
+  }, []);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, busy]);
+
+  useEffect(() => {
+    if (!busy) return undefined;
+    setElapsed(0);
+    const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, [busy]);
+
+  const ask = async (question) => {
+    const text = question.trim();
+    if (!text || busy) return;
+    const history = [...messages, { role: 'user', content: text }];
+    setMessages(history);
+    setInput('');
+    setError(null);
+    setBusy(true);
+    try {
+      const data = await chatApi.ask(history.map(({ role, content }) => ({ role, content })));
+      setMessages([...history, { role: 'assistant', content: data.reply, tools: data.tools_used || [] }]);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'The assistant did not answer. Please try again.');
+      setMessages(history.slice(0, -1));
+      setInput(text);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onSubmit = (e) => {
+    e.preventDefault();
+    ask(input);
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      ask(input);
+    }
+  };
+
+  return (
+    <div className="chat-page">
+      <h1>Ask CGD <span className="chat-badge">Beta</span></h1>
+      <div className="chat-caution">
+        Answers are written by an AI model from CGD data looked up for each question. They can still contain
+        mistakes, so check the linked CGD pages before relying on them.
+        {status?.model && <span className="chat-model"> Model: {status.model}.</span>}
+      </div>
+
+      {status && !status.enabled && (
+        <div className="chat-error">The assistant is not available on this server.</div>
+      )}
+
+      <div className="chat-log" aria-live="polite">
+        {messages.length === 0 && (
+          <div className="chat-examples">
+            <p>Try a question:</p>
+            {EXAMPLES.map((q) => (
+              <button key={q} type="button" className="chat-example" onClick={() => ask(q)}
+                disabled={busy || !status?.enabled}>
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
+        {messages.map((m, i) => (
+          <div key={i} className={`chat-message chat-${m.role}`}>
+            {m.role === 'user' ? <p>{m.content}</p> : <Answer text={m.content} />}
+            {m.tools?.length > 0 && (
+              <div className="chat-tools">Looked up: {toolSummary(m.tools).join('; ')}</div>
+            )}
+          </div>
+        ))}
+        {busy && (
+          <div className="chat-message chat-assistant chat-thinking">
+            Looking up CGD data... {elapsed}s
+          </div>
+        )}
+        <div ref={endRef} />
+      </div>
+
+      {error && <div className="chat-error">{error}</div>}
+
+      <form className="chat-form" onSubmit={onSubmit}>
+        <textarea
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder="Ask about a Candida gene, GO term, phenotype or paper"
+          rows={2}
+          maxLength={2000}
+          disabled={!status?.enabled}
+        />
+        <div className="chat-form-buttons">
+          <button type="submit" disabled={busy || !input.trim() || !status?.enabled}>Ask</button>
+          {messages.length > 0 && (
+            <button type="button" className="chat-clear" onClick={() => { setMessages([]); setError(null); }}
+              disabled={busy}>
+              New conversation
+            </button>
+          )}
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export default ChatPage;
