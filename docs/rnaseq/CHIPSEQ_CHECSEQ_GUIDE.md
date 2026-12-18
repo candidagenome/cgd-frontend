@@ -50,7 +50,7 @@ Pairing rules of thumb:
 
 ## Running the pipeline
 
-On `cgd-frontend-dev`:
+On the dev server (`ssh cgd-dev`; see "Connecting to the Dev Server" in CURATOR_GUIDE.md):
 
 ```bash
 cd ~/work/cgd-frontend/docs/rnaseq/scripts

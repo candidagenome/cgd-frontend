@@ -1,5 +1,20 @@
 # RNA-seq Import Guide for Curators
 
+## Connecting to the Dev Server
+
+The pipeline runs on the CGD dev server (`frontend.dev.candidagenome.org`, IP `44.228.160.145`). The commands
+below use an SSH shortcut called `cgd-dev`. If you have not set it up, add this to `~/.ssh/config` on your laptop:
+
+```
+Host cgd-dev
+  HostName 44.228.160.145
+  User ec2-user
+  IdentityFile ~/.ssh/cgd-dev-ed25519   # the dev-server key you were given
+```
+
+SSH is only open from the Stanford network (or VPN) and from home IP addresses we have registered. If the
+connection times out from home, send Shuai your current IPv4 address (search "what is my IPv4" in a browser).
+
 ## Quick Start
 
 ### Step 1: Fill in Metadata
