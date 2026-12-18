@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import chatApi from '../api/chatApi';
 import './ChatPage.css';
 
@@ -24,6 +23,10 @@ const TOOL_LABELS = {
   get_go_term: 'GO term',
 };
 
+// Links in answers open in one shared tab, so the conversation stays open and clicking several links
+// reuses that tab instead of piling up new ones.
+const LINK_TARGET = 'cgd-chat-link';
+
 // Inline Markdown the assistant uses: [text](link), **bold**, *italic*
 const INLINE_RE = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|\*([^*]+)\*/g;
 
@@ -37,9 +40,10 @@ function renderInline(text, keyPrefix) {
     const key = `${keyPrefix}-${match.index}`;
     if (match[1]) {
       const href = match[2];
+      // CGD pages: no rel=noopener, which would make the browser open a fresh tab every time
       parts.push(href.startsWith('/')
-        ? <Link key={key} to={href}>{match[1]}</Link>
-        : <a key={key} href={href} target="_blank" rel="noopener noreferrer">{match[1]}</a>);
+        ? <a key={key} href={href} target={LINK_TARGET}>{match[1]}</a>
+        : <a key={key} href={href} target={LINK_TARGET} rel="noopener noreferrer">{match[1]}</a>);
     } else if (match[3]) {
       parts.push(<strong key={key}>{match[3]}</strong>);
     } else {
