@@ -9,8 +9,11 @@ below use an SSH shortcut called `cgd-dev`. If you have not set it up, add this 
 Host cgd-dev
   HostName 44.228.160.145
   User ec2-user
-  IdentityFile ~/.ssh/cgd-dev-ed25519   # the dev-server key you were given
+  IdentityFile ~/.cgd-keys/cgd-dev-ed25519
+  IdentitiesOnly yes
 ```
+
+`IdentityFile` is the dev-server key you were given; change the path if you saved it somewhere else.
 
 SSH is only open from the Stanford network (or VPN) and from home IP addresses we have registered. If the
 connection times out from home, send Shuai your current IPv4 address (search "what is my IPv4" in a browser).
