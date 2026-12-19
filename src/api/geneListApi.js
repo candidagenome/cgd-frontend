@@ -1,8 +1,9 @@
 import api from './config';
 
 /**
- * Gene List Workbench: regulator and protein domain enrichment, and gene lists
- * from a regulator's targets, a protein domain or a paper.
+ * Gene List Workbench: regulator and protein domain enrichment, gene lists
+ * from a regulator's targets, a protein domain or a paper, the network, and
+ * the Genes, Interactions and Chromosome map tabs.
  */
 export const geneListApi = {
   /**
@@ -72,6 +73,26 @@ export const geneListApi = {
     const response = await api.get(`/api/gene-list/coexpression/${encodeURIComponent(gene)}/genes`, {
       params: { organism_no: organismNo, top },
     });
+    return response.data;
+  },
+
+  /** One row per list gene: identifiers, location, GO, phenotypes, interactions, regulators, domains, papers */
+  getGeneTable: async (genes, organismNo) => {
+    const response = await api.post('/api/gene-list/genes', { genes, organism_no: organismNo }, { timeout: 300000 });
+    return response.data;
+  },
+
+  /** Each list gene's interaction partners, one row per gene, partner and kind */
+  getInteractions: async (genes, organismNo) => {
+    const response = await api.post('/api/gene-list/interactions', { genes, organism_no: organismNo },
+      { timeout: 300000 });
+    return response.data;
+  },
+
+  /** The organism's chromosomes with their lengths, and the list genes' coordinates */
+  getChromosomeMap: async (genes, organismNo) => {
+    const response = await api.post('/api/gene-list/chromosome-map', { genes, organism_no: organismNo },
+      { timeout: 300000 });
     return response.data;
   },
 };

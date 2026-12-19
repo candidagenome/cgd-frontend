@@ -14,6 +14,12 @@ import { virulenceFactorApi } from '../api/virulenceFactorApi';
 import EnrichmentResultsPanel from '../components/locus/EnrichmentResultsPanel';
 import TermEnrichmentResults from '../components/geneList/TermEnrichmentResults';
 import GeneListNetwork from '../components/geneList/GeneListNetwork';
+import GeneTablePanel from '../components/geneList/GeneTablePanel';
+import GoSlimPanel from '../components/geneList/GoSlimPanel';
+import GoGraphPanel from '../components/geneList/GoGraphPanel';
+import SequencesPanel from '../components/geneList/SequencesPanel';
+import InteractionsPanel from '../components/geneList/InteractionsPanel';
+import ChromosomeMapPanel from '../components/geneList/ChromosomeMapPanel';
 import MultiGeneHeatmap from '../components/locus/MultiGeneHeatmap';
 import '../components/locus/LocusComponents.css';
 import './GeneListWorkbenchPage.css';
@@ -62,15 +68,21 @@ const LIST_SOURCES = [
 ];
 
 const TABS = [
+  { key: 'genes', label: 'Genes' },
   { key: 'go', label: 'GO Enrichment' },
+  { key: 'goslim', label: 'GO Slim' },
   { key: 'phenotype', label: 'Phenotype Enrichment' },
   { key: 'regulators', label: 'Regulators' },
   { key: 'domains', label: 'Protein Domains' },
   { key: 'network', label: 'Network' },
+  { key: 'interactions', label: 'Interactions' },
   { key: 'expression', label: 'Expression' },
   { key: 'orthologs', label: 'Orthologs' },
+  { key: 'chromosomes', label: 'Chromosome Map' },
+  { key: 'sequences', label: 'Sequences' },
   { key: 'download', label: 'Download' },
 ];
+const DEFAULT_TAB = 'genes';
 
 const DOWNLOAD_TYPES = [
   { value: 'coords', label: 'Chromosomal coordinates (TSV)' },
@@ -176,7 +188,9 @@ const GeneListWorkbenchPage = () => {
   const [validationError, setValidationError] = useState(null);
   const [geneSet, setGeneSet] = useState(null);
 
-  const [activeTab, setActiveTab] = useState('go');
+  // ?tab= opens that tab once the list is analyzed (e.g. ?tab=sequences&genes=ALS3,HWP1)
+  const requestedTab = useRef(TABS.some(t => t.key === searchParams.get('tab')) ? searchParams.get('tab') : null);
+  const [activeTab, setActiveTab] = useState(requestedTab.current || DEFAULT_TAB);
   const [goResult, setGoResult] = useState(EMPTY_RESULT);
   const [phenoResult, setPhenoResult] = useState(EMPTY_RESULT);
   const [exprResult, setExprResult] = useState(EMPTY_RESULT);
@@ -254,7 +268,7 @@ const GeneListWorkbenchPage = () => {
     return [...ORGANISMS.filter(o => o.no !== organism.no), SCER_TARGET];
   }, [organism]);
 
-  const analyzeGenes = async (genes, source = null) => {
+  const analyzeGenes = async (genes, source = null, listOrganismNo = organismNo) => {
     if (genes.length === 0) {
       setValidationError('Please enter at least one gene.');
       return;
@@ -262,7 +276,7 @@ const GeneListWorkbenchPage = () => {
     setValidating(true);
     setValidationError(null);
     try {
-      const result = await goTermFinderApi.validateGenes(genes, organismNo);
+      const result = await goTermFinderApi.validateGenes(genes, listOrganismNo);
       setGoResult(EMPTY_RESULT);
       setPhenoResult(EMPTY_RESULT);
       setExprResult(EMPTY_RESULT);
@@ -272,7 +286,7 @@ const GeneListWorkbenchPage = () => {
       setDownloadError(null);
       if (result.found.length === 0) {
         setGeneSet(null);
-        const orgName = ORGANISMS.find(o => o.no === organismNo)?.name;
+        const orgName = ORGANISMS.find(o => o.no === listOrganismNo)?.name;
         setValidationError(`None of the ${genes.length} genes were found in ${orgName}. `
           + 'Check the organism selection.');
         return;
@@ -284,8 +298,9 @@ const GeneListWorkbenchPage = () => {
         seenFeatures.add(g.feature_no);
         return true;
       });
-      setGeneSet({ organismNo, found, notFound: result.not_found, submitted: genes.length, source });
-      setActiveTab('go');
+      setGeneSet({ organismNo: listOrganismNo, found, notFound: result.not_found, submitted: genes.length, source });
+      setActiveTab(requestedTab.current || DEFAULT_TAB);
+      requestedTab.current = null;
     } catch (err) {
       setValidationError(errorMessage(err, 'Gene validation failed.'));
     } finally {
@@ -294,6 +309,16 @@ const GeneListWorkbenchPage = () => {
   };
 
   const handleAnalyze = () => analyzeGenes(inputGenes);
+
+  // A tab's genes (PatMatch hits, interaction partners) as a new list of the same organism
+  const analyzeNewList = (names, source) => {
+    const listOrganismNo = geneSet.organismNo;
+    setInputMode('paste');
+    setOrganismNo(listOrganismNo);
+    setInputText(names.join('\n'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    analyzeGenes(names, source, listOrganismNo);
+  };
 
   // Fetch the term's genes in the selected organism, show them in the paste
   // box (so the list can be edited and re-run), and analyze them
@@ -632,21 +657,24 @@ const GeneListWorkbenchPage = () => {
 
   useEffect(() => setRegResult(EMPTY_RESULT), [regEvidence]);
 
+  // The GO Enrichment tab's GO Term Finder request (its graph draws one aspect of it)
+  const goRequest = useMemo(() => (geneSet ? {
+    genes: geneNames,
+    organism_no: geneSet.organismNo,
+    ontology: 'all',
+    ...enrichmentParams,
+    correction_method: 'bonferroni',
+  } : null), [geneNames, geneSet, enrichmentParams]);
+
   const runGo = useCallback(async () => {
     setGoResult({ loading: true, data: null, error: null });
     try {
-      const data = await goTermFinderApi.runAnalysis({
-        genes: geneNames,
-        organism_no: geneSet.organismNo,
-        ontology: 'all',
-        ...enrichmentParams,
-        correction_method: 'bonferroni',
-      });
+      const data = await goTermFinderApi.runAnalysis(goRequest);
       setGoResult({ loading: false, data, error: null });
     } catch (err) {
       setGoResult({ loading: false, data: null, error: errorMessage(err, 'GO enrichment failed.') });
     }
-  }, [geneNames, geneSet, enrichmentParams]);
+  }, [goRequest]);
 
   const runPhenotype = useCallback(async () => {
     setPhenoResult({ loading: true, data: null, error: null });
@@ -1017,6 +1045,8 @@ const GeneListWorkbenchPage = () => {
 
   const renderTab = () => {
     switch (activeTab) {
+      case 'genes':
+        return <GeneTablePanel genes={geneNames} organismNo={geneSet.organismNo} isAlbicans={organism.no === 3} />;
       case 'go':
         return (
           <>
@@ -1037,8 +1067,11 @@ const GeneListWorkbenchPage = () => {
                 Change settings in GO Term Finder
               </Link>
             </div>
+            {goResult.data && <GoGraphPanel key={JSON.stringify(goRequest)} request={goRequest} />}
           </>
         );
+      case 'goslim':
+        return <GoSlimPanel genes={geneNames} organismNo={geneSet.organismNo} onHandOff={handOffGeneList} />;
       case 'phenotype':
         return (
           <>
@@ -1115,6 +1148,12 @@ const GeneListWorkbenchPage = () => {
         );
       case 'network':
         return <GeneListNetwork genes={geneNames} organismNo={geneSet.organismNo} />;
+      case 'interactions':
+        return <InteractionsPanel genes={geneNames} organismNo={geneSet.organismNo} onAnalyzeGenes={analyzeNewList} />;
+      case 'chromosomes':
+        return <ChromosomeMapPanel genes={geneNames} organism={organism} />;
+      case 'sequences':
+        return <SequencesPanel geneSet={geneSet} organism={organism} onAnalyzeGenes={analyzeNewList} />;
       case 'expression':
         return renderExpression();
       case 'orthologs':
@@ -1139,9 +1178,10 @@ const GeneListWorkbenchPage = () => {
         <p className="page-description">
           Paste a list of genes, for example hits from an RNA-seq or screening experiment, or build one from a GO
           term, a phenotype, a regulator&apos;s targets, a protein domain, a gene&apos;s co-expressed genes, a virulence
-          category or a paper, to see enriched GO terms, phenotypes, regulators and protein domains, a network of how
-          the genes are connected, expression across RNA-seq studies, orthologs in other species, and to download data
-          for the whole list.
+          category or a paper, to see a table of the genes, enriched GO terms, phenotypes, regulators and protein
+          domains, GO Slim terms, a network of how the genes are connected, their interaction partners, expression
+          across RNA-seq studies, orthologs in other species, where they are on the chromosomes, their sequences and
+          pattern matches, and to download data for the whole list.
         </p>
       </div>
 

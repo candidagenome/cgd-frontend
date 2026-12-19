@@ -19,17 +19,25 @@ function GeneListWorkbenchHelp() {
         <div className="info-section">
           <p>
             The <Link to="/gene-list-workbench">Gene List Workbench</Link> analyzes a list of genes
-            from one organism in one place: enriched GO terms, phenotypes, regulators and protein
-            domains, a network of how the genes are connected, expression across RNA-seq studies,
-            orthologs in other species, and data downloads.
+            from one organism in one place: a table of the genes, enriched GO terms, phenotypes,
+            regulators and protein domains, GO Slim terms, a network of how the genes are connected,
+            their interaction partners, expression across RNA-seq studies, orthologs in other species,
+            where the genes are on the chromosomes, their sequences and pattern matches, and data
+            downloads.
           </p>
           <ul>
             <li><a href="#building-a-list">Building a gene list</a></li>
+            <li><a href="#genes">Genes</a></li>
             <li><a href="#settings">Enrichment settings</a></li>
             <li><a href="#enrichment">Enrichment tabs</a></li>
+            <li><a href="#go-slim">GO Slim</a></li>
             <li><a href="#network">Network</a></li>
+            <li><a href="#interactions">Interactions</a></li>
             <li><a href="#coexpression">How co-expression is measured</a></li>
             <li><a href="#other-tabs">Expression, Orthologs and Download</a></li>
+            <li><a href="#chromosome-map">Chromosome Map</a></li>
+            <li><a href="#sequences">Sequences</a></li>
+            <li><a href="#links">Linking to a tab</a></li>
           </ul>
         </div>
 
@@ -77,6 +85,36 @@ function GeneListWorkbenchHelp() {
         </div>
 
         <div className="info-section">
+          <h2 id="genes">Genes</h2>
+          <p>
+            The first tab is a table with one row per gene of your list. Choose the columns with
+            &quot;Choose columns&quot;:
+          </p>
+          <ul>
+            <li>
+              <strong>Identifiers</strong>: systematic name, Assembly 21 ID (orf19, <em>C. albicans</em>),
+              aliases, feature type, qualifier (Verified, Uncharacterized, Dubious) and description.
+            </li>
+            <li><strong>Location</strong>: chromosome, start, end and strand in the current assembly.</li>
+            <li>
+              <strong>Annotations</strong>: GO terms of each aspect (NOT annotations left out),
+              phenotypes and InterPro domains. A <em>C. albicans</em> gene includes the annotations of
+              both alleles.
+            </li>
+            <li>
+              <strong>Connections</strong>: how many genes it interacts with physically and
+              genetically, its documented regulators, how many targets it regulates (any evidence),
+              and its Literature Guide papers.
+            </li>
+          </ul>
+          <p>
+            Click a column header to sort, type in &quot;Filter rows&quot; to keep matching rows, and hover
+            over a cell to see all its entries. &quot;Download TSV&quot; saves the shown columns; &quot;all
+            columns&quot; saves every column.
+          </p>
+        </div>
+
+        <div className="info-section">
           <h2 id="settings">Enrichment settings</h2>
           <p>The settings above the tabs apply to all four enrichment tabs:</p>
           <ul>
@@ -103,7 +141,10 @@ function GeneListWorkbenchHelp() {
             <li>
               <strong>GO Enrichment</strong>: GO terms; a gene counts toward a term&apos;s broader
               parent terms too. To use more options, follow &quot;Change settings in GO Term
-              Finder&quot;, which carries your list over.
+              Finder&quot;, which carries your list over. <strong>Draw graph</strong> draws one aspect
+              as GO Term Finder does: the 60 most significant enriched terms coloured by p-value, with
+              every ancestor up to the root, and each gene in a box under the most specific enriched
+              terms it is annotated to. Zoom, pan, and download it as PNG.
             </li>
             <li>
               <strong>Phenotype Enrichment</strong>: phenotypes, matched on observable, mutant type
@@ -122,6 +163,18 @@ function GeneListWorkbenchHelp() {
             <Link to="/help/enrichment-methodology">Enrichment Methodology</Link> page (see{' '}
             <Link to="/help/enrichment-methodology#regulator-enrichment">regulator enrichment</Link> and{' '}
             <Link to="/help/enrichment-methodology#domain-enrichment">protein domain enrichment</Link>).
+          </p>
+        </div>
+
+        <div className="info-section">
+          <h2 id="go-slim">GO Slim</h2>
+          <p>
+            GO Slim Mapper for your list: for each term of the Candida GO-Slim in the chosen aspect,
+            how many list genes are annotated to it or a more specific term, next to the number of
+            genes in the whole genome. A gene can count for several terms. The last rows list the
+            genes annotated only to terms outside the slim and the genes with no annotation in the
+            aspect. Download the table as TSV, or follow &quot;More options in GO Slim Mapper&quot;,
+            which carries your list over.
           </p>
         </div>
 
@@ -219,6 +272,18 @@ function GeneListWorkbenchHelp() {
         </div>
 
         <div className="info-section">
+          <h2 id="interactions">Interactions</h2>
+          <p>
+            Each list gene&apos;s interaction partners (BioGRID and CGD curation): one row per gene,
+            partner and kind, physical or genetic, over every interaction record of that kind, with
+            the experiment types, sources, number of records and PubMed IDs. &quot;Partners per
+            gene&quot; counts each gene&apos;s physical and genetic partners and how many are both.
+            Filter by kind, gene, partners in your list or any text; download the rows as TSV; or
+            &quot;Analyze the partners&quot; to make the shown partners a new list.
+          </p>
+        </div>
+
+        <div className="info-section">
           <h2 id="coexpression">How co-expression is measured</h2>
           <p>
             Co-expression is calculated from the RNA-seq studies on the{' '}
@@ -273,6 +338,60 @@ function GeneListWorkbenchHelp() {
               <Link to="/help/batch-download">Batch Download Help</Link> for the file formats.
             </li>
           </ul>
+        </div>
+
+        <div className="info-section">
+          <h2 id="chromosome-map">Chromosome Map</h2>
+          <p>
+            Where the list genes are: the chromosomes (or contigs) of the current assembly side by
+            side, to one scale, each gene a tick with its name. Names are pushed apart so they do not
+            overlap; a chromosome with more list genes than fit shows ticks and a count. Hover over a
+            gene for its coordinates and click it to open its page. Sequences with at least 10 genes
+            are drawn, plus any that carry a list gene; &quot;Only sequences with list genes&quot; hides
+            the rest. Download the map as SVG or PNG, or the coordinates as TSV. The{' '}
+            <Link to="/genome-snapshot/C_albicans_SC5314">Genome Snapshot</Link> link shows the whole
+            genome of the organism.
+          </p>
+        </div>
+
+        <div className="info-section">
+          <h2 id="sequences">Sequences</h2>
+          <ul>
+            <li>
+              <strong>Sequences of the list</strong>: genomic DNA (start to stop, with introns), genomic
+              DNA with up to 10,000 bp upstream and downstream, coding sequence or protein for every list
+              gene, shown as FASTA (lists of up to 200 genes) or downloaded.
+            </li>
+            <li>
+              <strong>Pattern matching</strong>: <Link to="/help/patmatch">PatMatch</Link> limited to the
+              list genes: their coding DNA, genomic DNA (with or without 1 kb up- and downstream) or
+              proteins, both alleles for <em>C. albicans</em>, with up to 3 mismatches. Download the
+              hits as TSV, or analyze the genes with hits as a new list. &quot;Whole genome in
+              PatMatch&quot; runs the pattern over every gene.
+            </li>
+            <li>
+              <strong>Sequence tools for each gene</strong>: links that open{' '}
+              <Link to="/seq-tools">Gene/Sequence Resources</Link>,{' '}
+              <Link to="/restriction-mapper">Restriction Mapper</Link>,{' '}
+              <Link to="/webprimer">Web Primer</Link> and <Link to="/blast">BLAST</Link> with the gene
+              filled in.
+            </li>
+          </ul>
+        </div>
+
+        <div className="info-section">
+          <h2 id="links">Linking to a tab</h2>
+          <p>
+            Add <code>tab=</code> to a workbench link to open that tab once the list is analyzed:{' '}
+            <code>genes</code>, <code>go</code>, <code>goslim</code>, <code>phenotype</code>,{' '}
+            <code>regulators</code>, <code>domains</code>, <code>network</code>,{' '}
+            <code>interactions</code>, <code>expression</code>, <code>orthologs</code>,{' '}
+            <code>chromosomes</code>, <code>sequences</code> or <code>download</code>. For example{' '}
+            <Link to="/gene-list-workbench?organism=3&tab=chromosomes&genes=ALS3,HWP1,ECE1">
+              /gene-list-workbench?organism=3&amp;tab=chromosomes&amp;genes=ALS3,HWP1,ECE1
+            </Link>{' '}
+            fills in the list; select Analyze to run it.
+          </p>
         </div>
       </div>
     </div>

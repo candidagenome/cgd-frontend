@@ -1,0 +1,96 @@
+/* GO enrichment graph (GO Term Finder, Gene List Workbench) */
+.graph-section {
+  background: #f8f9fa;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.graph-section h2 {
+  margin: 0 0 10px 0;
+  color: #003366;
+  font-size: 1.2em;
+}
+
+.graph-description {
+  margin: 0 0 15px 0;
+  font-size: 0.9em;
+  color: #333;
+}
+
+.graph-controls {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.graph-control-btn {
+  padding: 4px 10px;
+  background: white;
+  color: #003366;
+  border: 1px solid #003366;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85em;
+}
+
+.graph-control-btn:hover {
+  background: #e8eef5;
+}
+
+.graph-container {
+  height: 700px;
+  background: white;
+  border: 2px solid #0000cc;
+  border-radius: 0;
+}
+
+.graph-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 10px 0;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pvalue-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pvalue-legend .legend-label {
+  font-weight: 500;
+  font-size: 0.9em;
+  color: #333;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8em;
+  color: #333;
+}
+
+.legend-color {
+  width: 50px;
+  height: 18px;
+  border: 1px solid #666;
+}
+
+.graph-date {
+  font-size: 0.9em;
+  color: #cc0000;
+  font-weight: 500;
+}
+
+.graph-help {
+  margin-top: 5px;
+  font-size: 0.85em;
+  color: #666;
+  text-align: center;
+}

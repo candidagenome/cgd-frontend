@@ -316,7 +316,7 @@
 }
 
 .workbench-tab {
-  padding: 10px 18px;
+  padding: 10px 11px;
   background: none;
   border: none;
   border-bottom: 3px solid transparent;
@@ -483,4 +483,118 @@
 
 .workbench-term-genes .workbench-text-btn {
   margin-left: 6px;
+}
+
+/* Genes, GO Slim, Interactions, Chromosome Map and Sequences tabs */
+.workbench-filter-input,
+.workbench-pattern-input,
+.workbench-number-input {
+  padding: 5px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-size: 0.95em;
+}
+
+.workbench-filter-input {
+  width: 200px;
+}
+
+.workbench-pattern-input {
+  width: 220px;
+  font-family: monospace;
+  margin-left: 6px;
+}
+
+.workbench-number-input {
+  width: 80px;
+  margin-left: 6px;
+}
+
+.workbench-column-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+
+.workbench-column-picker fieldset {
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 6px 12px 10px;
+  font-size: 0.9em;
+}
+
+.workbench-column-picker legend {
+  font-weight: 600;
+  color: #374151;
+  padding: 0 4px;
+}
+
+.workbench-column-picker label {
+  display: block;
+  margin: 3px 0;
+}
+
+.workbench-section-title {
+  margin: 20px 0 4px;
+  font-size: 1.05em;
+  color: #003366;
+}
+
+.workbench-section-title:first-child {
+  margin-top: 0;
+}
+
+.workbench-fasta {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: monospace;
+  font-size: 0.85em;
+  padding: 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+}
+
+.workbench-scroll-table {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.workbench-sequence-cell {
+  font-family: monospace;
+}
+
+.workbench-context {
+  color: #9ca3af;
+}
+
+.workbench-tool-links a + a {
+  margin-left: 14px;
+}
+
+.workbench-details {
+  margin: 8px 0 4px;
+}
+
+.workbench-details summary {
+  cursor: pointer;
+  color: #003366;
+}
+
+.workbench-interactions .workbench-ortholog-table td {
+  white-space: normal;
+}
+
+.workbench-map-scroll {
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+
+.workbench-map-scroll svg {
+  display: block;
+}
+
+.workbench-go-graph {
+  margin-top: 16px;
 }

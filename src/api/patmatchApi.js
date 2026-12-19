@@ -66,6 +66,7 @@ const patmatchApi = {
    * @param {number} params.max_insertions - Max insertions (0-3)
    * @param {number} params.max_deletions - Max deletions (0-3)
    * @param {number} params.max_results - Max results to return
+   * @param {string[]} [params.feature_names] - Search only these genes (systematic names), e.g. a gene list
    */
   search: async (params) => {
     const response = await api.post('/api/patmatch/search', params);
