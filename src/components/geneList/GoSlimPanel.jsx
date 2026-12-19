@@ -2,9 +2,29 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { goSlimMapperApi } from '../../api/goSlimMapperApi';
 import { geneLabel, saveText, toTsv } from './workbenchDownload';
+import WorkbenchGrid from './WorkbenchGrid';
+import { WRAP } from './gridOptions';
 
 const ASPECTS = [['P', 'Biological process'], ['F', 'Molecular function'], ['C', 'Cellular component']];
 const GENES_SHOWN = 10;
+
+// The GO Slim term cell: the term and its ID, or a summary row's name and note
+const TermCell = ({ data }) => (data.special ? (
+  <span><em>{data.go_term}</em><div className="workbench-go-id">{data.note}</div></span>
+) : (
+  <span><Link to={`/go/${data.goid}`}>{data.go_term}</Link><div className="workbench-go-id">{data.goid}</div></span>
+));
+
+const COLUMNS = [
+  { headerName: 'GO Slim term', field: 'go_term', flex: 2, minWidth: 240, ...WRAP, cellRenderer: TermCell },
+  { headerName: 'List genes', field: 'gene_count', width: 130,
+    valueFormatter: (p) => (p.data.special ? p.value : `${p.value} (${p.data.frequency_percent}%)`) },
+  { headerName: 'Genome genes', field: 'genome_count', width: 150,
+    valueFormatter: (p) => (p.data.special ? ''
+      : p.value != null ? `${p.value} (${p.data.genome_frequency_percent ?? 0}%)` : '-') },
+  { headerName: 'Genes', field: 'genes', flex: 3, minWidth: 280, sortable: false, ...WRAP,
+    cellRenderer: (p) => <GeneLinks genes={p.value} /> },
+];
 
 const errorText = (err, fallback) => err.response?.data?.detail || err.message || fallback;
 
@@ -72,6 +92,17 @@ function GoSlimPanel({ genes, organismNo, onHandOff }) {
 
   const loading = request !== null && result.request !== request;
   const data = loading ? null : result.data;
+  const aspectLabel = ASPECTS.find(([a]) => a === aspect)[1].toLowerCase();
+  // The slim terms, then the genes annotated outside the slim and the unannotated genes
+  const rows = useMemo(() => (data ? [
+    ...data.mapped_terms,
+    ...(data.other_genes.length ? [{ goid: 'other', special: true, go_term: 'other',
+      note: 'annotated, but to no term of this slim', gene_count: data.other_genes.length,
+      genes: data.other_genes }] : []),
+    ...(data.not_annotated_genes.length ? [{ goid: 'not-annotated', special: true, go_term: 'not annotated',
+      note: `no ${aspectLabel} annotation`, gene_count: data.not_annotated_genes.length,
+      genes: data.not_annotated_genes }] : []),
+  ] : []), [data, aspectLabel]);
   const error = setsError || (loading ? null : result.error);
   const aspectName = ASPECTS.find(([a]) => a === aspect)[1];
 
@@ -129,55 +160,7 @@ function GoSlimPanel({ genes, organismNo, onHandOff }) {
             A gene counts for a GO Slim term when it is annotated to the term or a more specific one, so it can
             count for several terms.
           </p>
-          <div className="workbench-table-wrap">
-            <table className="workbench-ortholog-table workbench-term-table">
-              <thead>
-                <tr>
-                  <th>GO Slim term</th>
-                  <th>List genes</th>
-                  <th>Genome genes</th>
-                  <th>Genes</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.mapped_terms.map(t => (
-                  <tr key={t.goid}>
-                    <td className="workbench-term-name">
-                      <Link to={`/go/${t.goid}`}>{t.go_term}</Link>
-                      <div className="workbench-go-id">{t.goid}</div>
-                    </td>
-                    <td>{t.gene_count} ({t.frequency_percent}%)</td>
-                    <td>
-                      {t.genome_count != null ? `${t.genome_count} (${t.genome_frequency_percent ?? 0}%)` : '-'}
-                    </td>
-                    <td><GeneLinks genes={t.genes} /></td>
-                  </tr>
-                ))}
-                {data.other_genes.length > 0 && (
-                  <tr>
-                    <td className="workbench-term-name">
-                      <em>other</em>
-                      <div className="workbench-go-id">annotated, but to no term of this slim</div>
-                    </td>
-                    <td>{data.other_genes.length}</td>
-                    <td />
-                    <td><GeneLinks genes={data.other_genes} /></td>
-                  </tr>
-                )}
-                {data.not_annotated_genes.length > 0 && (
-                  <tr>
-                    <td className="workbench-term-name">
-                      <em>not annotated</em>
-                      <div className="workbench-go-id">no {aspectName.toLowerCase()} annotation</div>
-                    </td>
-                    <td>{data.not_annotated_genes.length}</td>
-                    <td />
-                    <td><GeneLinks genes={data.not_annotated_genes} /></td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          <WorkbenchGrid rows={rows} columns={COLUMNS} getRowId={(p) => p.data.goid} />
         </>
       )}
     </div>

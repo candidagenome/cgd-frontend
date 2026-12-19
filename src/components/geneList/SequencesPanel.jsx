@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import batchDownloadApi from '../../api/batchDownloadApi';
 import patmatchApi from '../../api/patmatchApi';
 import { geneLabel, saveText, toTsv } from './workbenchDownload';
+import WorkbenchGrid from './WorkbenchGrid';
 
 const SEQUENCE_TYPES = [
   { value: 'genomic', label: 'Genomic DNA (start to stop, with introns)' },
@@ -22,6 +23,43 @@ const LIST_DATASETS = [
   { prefix: 'orf_trans_all_', type: 'protein' },
 ];
 const MAX_HITS = 1000;
+
+const HIT_COLUMNS = [
+  { headerName: 'Sequence', field: 'sequence_name', width: 150,
+    cellRenderer: (p) => <Link to={`/locus/${p.value}`}>{p.value}</Link> },
+  { headerName: 'Gene', field: 'gene_name', width: 110 },
+  { headerName: 'Position', field: 'match_start', width: 130, type: 'numericColumn',
+    valueFormatter: (p) => `${p.data.match_start}-${p.data.match_end}` },
+  { headerName: 'Strand', field: 'strand', width: 95 },
+  { headerName: 'Match', field: 'matched_sequence', flex: 1, minWidth: 360, sortable: false,
+    cellClass: 'workbench-sequence-cell',
+    cellRenderer: (p) => (
+      <>
+        <span className="workbench-context">{p.data.context_before}</span>
+        <strong>{p.data.matched_sequence}</strong>
+        <span className="workbench-context">{p.data.context_after}</span>
+      </>
+    ) },
+];
+
+const TOOL_COLUMNS = [
+  { headerName: 'Gene', field: 'gene_name', width: 140,
+    valueGetter: (p) => geneLabel(p.data),
+    cellRenderer: (p) => <Link to={`/locus/${p.data.systematic_name}`}>{p.value}</Link> },
+  { headerName: 'Sequence tools', field: 'systematic_name', flex: 1, minWidth: 420, sortable: false,
+    cellClass: 'workbench-tool-links',
+    cellRenderer: (p) => {
+      const name = encodeURIComponent(p.value);
+      return (
+        <>
+          <Link to={`/seq-tools?type=gene&query=${name}`}>Sequences and flanks</Link>
+          <Link to={`/restriction-mapper?type=locus&locus=${name}`}>Restriction map</Link>
+          <Link to={`/webprimer?locus=${name}`}>Design primers</Link>
+          <Link to={`/blast?locus=${name}`}>BLAST</Link>
+        </>
+      );
+    } },
+];
 
 const errorText = (err, fallback) => err.response?.data?.detail || err.message || fallback;
 
@@ -250,57 +288,14 @@ function SequencesPanel({ geneSet, organism, onAnalyzeGenes }) {
             )}
           </div>
           {hits.data.hits.length > 0 && (
-            <div className="workbench-table-wrap workbench-scroll-table">
-              <table className="workbench-ortholog-table">
-                <thead>
-                  <tr><th>Sequence</th><th>Gene</th><th>Position</th><th>Strand</th><th>Match</th></tr>
-                </thead>
-                <tbody>
-                  {hits.data.hits.map(h => (
-                    <tr key={`${h.sequence_name}-${h.match_start}-${h.strand}`}>
-                      <td><Link to={`/locus/${h.sequence_name}`}>{h.sequence_name}</Link></td>
-                      <td>{h.gene_name || ''}</td>
-                      <td>{h.match_start}-{h.match_end}</td>
-                      <td>{h.strand}</td>
-                      <td className="workbench-sequence-cell">
-                        <span className="workbench-context">{h.context_before}</span>
-                        <strong>{h.matched_sequence}</strong>
-                        <span className="workbench-context">{h.context_after}</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <WorkbenchGrid rows={hits.data.hits} columns={HIT_COLUMNS}
+              getRowId={(p) => `${p.data.sequence_name}-${p.data.match_start}-${p.data.strand}`} />
           )}
         </>
       )}
 
       <h3 className="workbench-section-title">Sequence tools for each gene</h3>
-      <div className="workbench-table-wrap workbench-scroll-table">
-        <table className="workbench-ortholog-table">
-          <thead>
-            <tr><th>Gene</th><th>Sequence tools</th></tr>
-          </thead>
-          <tbody>
-            {genes.map(g => (
-              <tr key={g.feature_no}>
-                <td><Link to={`/locus/${g.systematic_name}`}>{geneLabel(g)}</Link></td>
-                <td className="workbench-tool-links">
-                  <Link to={`/seq-tools?type=gene&query=${encodeURIComponent(g.systematic_name)}`}>
-                    Sequences and flanks
-                  </Link>
-                  <Link to={`/restriction-mapper?type=locus&locus=${encodeURIComponent(g.systematic_name)}`}>
-                    Restriction map
-                  </Link>
-                  <Link to={`/webprimer?locus=${encodeURIComponent(g.systematic_name)}`}>Design primers</Link>
-                  <Link to={`/blast?locus=${encodeURIComponent(g.systematic_name)}`}>BLAST</Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <WorkbenchGrid rows={genes} columns={TOOL_COLUMNS} getRowId={(p) => String(p.data.feature_no)} />
     </div>
   );
 }

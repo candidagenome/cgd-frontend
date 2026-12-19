@@ -352,40 +352,6 @@
   font-size: 0.9em;
 }
 
-/* Ortholog table */
-.workbench-table-wrap {
-  overflow-x: auto;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-}
-
-.workbench-ortholog-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9em;
-}
-
-.workbench-ortholog-table th,
-.workbench-ortholog-table td {
-  padding: 6px 10px;
-  border-bottom: 1px solid #e5e7eb;
-  text-align: left;
-  vertical-align: top;
-  white-space: nowrap;
-}
-
-.workbench-ortholog-table th {
-  background: #f3f4f6;
-  color: #374151;
-  font-weight: 600;
-  position: sticky;
-  top: 0;
-}
-
-.workbench-ortholog-table tbody tr:hover {
-  background: #f9fafb;
-}
-
 .workbench-none {
   color: #9ca3af;
 }
@@ -471,16 +437,6 @@
   border-radius: 4px;
 }
 
-.workbench-term-table td.workbench-term-name {
-  white-space: normal;
-  min-width: 200px;
-}
-
-.workbench-term-table td:last-child {
-  white-space: normal;
-  min-width: 260px;
-}
-
 .workbench-term-genes .workbench-text-btn {
   margin-left: 6px;
 }
@@ -555,11 +511,6 @@
   border-radius: 4px;
 }
 
-.workbench-scroll-table {
-  max-height: 420px;
-  overflow-y: auto;
-}
-
 .workbench-sequence-cell {
   font-family: monospace;
 }
@@ -579,10 +530,6 @@
 .workbench-details summary {
   cursor: pointer;
   color: #003366;
-}
-
-.workbench-interactions .workbench-ortholog-table td {
-  white-space: normal;
 }
 
 .workbench-map-scroll {

@@ -20,6 +20,7 @@ import GoGraphPanel from '../components/geneList/GoGraphPanel';
 import SequencesPanel from '../components/geneList/SequencesPanel';
 import InteractionsPanel from '../components/geneList/InteractionsPanel';
 import ChromosomeMapPanel from '../components/geneList/ChromosomeMapPanel';
+import WorkbenchGrid from '../components/geneList/WorkbenchGrid';
 import MultiGeneHeatmap from '../components/locus/MultiGeneHeatmap';
 import '../components/locus/LocusComponents.css';
 import './GeneListWorkbenchPage.css';
@@ -171,6 +172,26 @@ const filenameFromResponse = (response, fallback) => {
   const contentDisposition = response.headers?.['content-disposition'];
   const match = contentDisposition?.match(/filename="?([^";]+)"?/);
   return match ? match[1] : fallback;
+};
+
+// An ortholog cell: a species' orthologs of one gene, linked, with non-1:1 relationships noted
+const OrthologHits = ({ value }) => {
+  if (!value || value.length === 0) return <span className="workbench-none">-</span>;
+  return value.map(h => {
+    const label = h.ortholog_gene_name || h.ortholog_feature_name || h.ortholog_id;
+    return (
+      <div key={h.ortholog_id} title={h.ortholog_description || ''}>
+        {h.ortholog_url && h.ortholog_url.startsWith('/')
+          ? <Link to={h.ortholog_url}>{label}</Link>
+          : h.ortholog_url
+            ? <a href={h.ortholog_url} target="_blank" rel="noopener noreferrer">{label}</a>
+            : label}
+        {h.relationship && h.relationship !== '1:1' && (
+          <span className="workbench-rel"> ({h.relationship})</span>
+        )}
+      </div>
+    );
+  });
 };
 
 const GeneListWorkbenchPage = () => {
@@ -852,6 +873,23 @@ const GeneListWorkbenchPage = () => {
     return Array.from(byGene.values());
   }, [orthoResult.data]);
 
+  // One column per target species, sorted by how many orthologs the gene has there
+  const orthologColumns = useMemo(() => (organism ? [
+    { headerName: organism.name, field: 'input', width: 170, pinned: 'left',
+      cellRenderer: (p) => <Link to={`/locus/${p.data.featureName}`}>{p.value}</Link> },
+    ...orthologTargets.map(t => ({
+      headerName: t.name,
+      colId: t.orthologId,
+      flex: 1,
+      minWidth: 170,
+      wrapText: true,
+      autoHeight: true,
+      valueGetter: (p) => p.data.cells[t.name] || [],
+      comparator: (a, b) => a.length - b.length,
+      cellRenderer: OrthologHits,
+    })),
+  ] : []), [organism, orthologTargets]);
+
   const renderStatus = (result, label) => {
     if (result.loading) return <div className="workbench-status">Loading {label}...</div>;
     if (result.error) return <div className="workbench-error">{result.error}</div>;
@@ -874,46 +912,7 @@ const GeneListWorkbenchPage = () => {
           </button>
           <Link to="/ortholog-converter" className="workbench-link">Ortholog Converter</Link>
         </div>
-        <div className="workbench-table-wrap">
-          <table className="workbench-ortholog-table">
-            <thead>
-              <tr>
-                <th>{organism.name}</th>
-                {orthologTargets.map(t => <th key={t.orthologId}>{t.name}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {orthologTable.map(row => (
-                <tr key={row.featureName}>
-                  <td><Link to={`/locus/${row.featureName}`}>{row.input}</Link></td>
-                  {orthologTargets.map(t => {
-                    const hits = row.cells[t.name] || [];
-                    return (
-                      <td key={t.orthologId}>
-                        {hits.length === 0 && <span className="workbench-none">-</span>}
-                        {hits.map(h => {
-                          const label = h.ortholog_gene_name || h.ortholog_feature_name || h.ortholog_id;
-                          return (
-                            <div key={h.ortholog_id} title={h.ortholog_description || ''}>
-                              {h.ortholog_url && h.ortholog_url.startsWith('/')
-                                ? <Link to={h.ortholog_url}>{label}</Link>
-                                : h.ortholog_url
-                                  ? <a href={h.ortholog_url} target="_blank" rel="noopener noreferrer">{label}</a>
-                                  : label}
-                              {h.relationship && h.relationship !== '1:1' && (
-                                <span className="workbench-rel"> ({h.relationship})</span>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <WorkbenchGrid rows={orthologTable} columns={orthologColumns} getRowId={(p) => p.data.featureName} />
       </div>
     );
   };

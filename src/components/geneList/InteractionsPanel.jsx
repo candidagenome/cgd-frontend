@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { geneListApi } from '../../api/geneListApi';
 import { saveText, toTsv } from './workbenchDownload';
+import WorkbenchGrid from './WorkbenchGrid';
+import { WRAP } from './gridOptions';
 
 const KINDS = [['', 'Physical and genetic'], ['physical', 'Physical'], ['genetic', 'Genetic']];
-const PAGE_SIZE = 100;
 const PUBMEDS_SHOWN = 3;
 
 function Pubmeds({ ids }) {
@@ -28,6 +29,26 @@ function Pubmeds({ ids }) {
   );
 }
 
+const PartnerCell = ({ data }) => (
+  <>
+    <Link to={`/locus/${data.partner_systematic_name}`}>{data.partner}</Link>
+    {data.partner_in_list && <span className="workbench-rel"> (in list)</span>}
+  </>
+);
+
+const INTERACTION_COLUMNS = [
+  { headerName: 'Gene', field: 'gene', width: 120,
+    cellRenderer: (p) => <Link to={`/locus/${p.data.gene_systematic_name}`}>{p.value}</Link> },
+  { headerName: 'Partner', field: 'partner', width: 150, cellRenderer: PartnerCell },
+  { headerName: 'Kind', field: 'kind', width: 100 },
+  { headerName: 'Experiment types', field: 'experiment_types', flex: 2, minWidth: 220, ...WRAP,
+    valueFormatter: (p) => p.value.join(', ') },
+  { headerName: 'Source', field: 'sources', width: 120, valueFormatter: (p) => p.value.join(', ') },
+  { headerName: 'Records', field: 'records', width: 105, type: 'numericColumn' },
+  { headerName: 'PubMed', field: 'pubmeds', flex: 1, minWidth: 180, sortable: false, ...WRAP,
+    cellRenderer: (p) => <Pubmeds ids={p.value} /> },
+];
+
 /**
  * The Interactions tab of the Gene List Workbench: each list gene's partners,
  * one row per gene, partner and kind over every interaction record (BioGRID
@@ -41,7 +62,6 @@ function InteractionsPanel({ genes, organismNo, onAnalyzeGenes }) {
   const [gene, setGene] = useState('');
   const [inListOnly, setInListOnly] = useState(false);
   const [filter, setFilter] = useState('');
-  const [page, setPage] = useState(0);
 
   const request = useMemo(() => ({ genes, organismNo }), [genes, organismNo]);
 
@@ -58,12 +78,6 @@ function InteractionsPanel({ genes, organismNo, onAnalyzeGenes }) {
     return () => { cancelled = true; };
   }, [request]);
 
-  // A new filter starts at the first page
-  const filtered = (set) => (value) => {
-    set(value);
-    setPage(0);
-  };
-
   const rows = useMemo(() => {
     if (!result.data) return [];
     const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
@@ -76,6 +90,20 @@ function InteractionsPanel({ genes, organismNo, onAnalyzeGenes }) {
 
   // The partners of the shown rows, once each, as systematic names
   const partners = useMemo(() => [...new Set(rows.map(r => r.partner_systematic_name))], [rows]);
+
+  // Partners per gene; a gene's name shows only its interactions
+  const countColumns = useMemo(() => [
+    { headerName: 'Gene', field: 'gene', width: 140,
+      cellRenderer: (p) => (
+        <button type="button" className="workbench-text-btn" title="Show this gene's interactions"
+          onClick={() => setGene(p.data.systematic_name)}>
+          {p.value}
+        </button>
+      ) },
+    { headerName: 'Physical partners', field: 'physical', width: 160, type: 'numericColumn' },
+    { headerName: 'Genetic partners', field: 'genetic', width: 160, type: 'numericColumn' },
+    { headerName: 'Both', field: 'both', width: 110, type: 'numericColumn' },
+  ], []);
 
   if (result.request !== request) return <div className="workbench-status">Loading interactions...</div>;
   if (result.error) return <div className="workbench-error">{result.error}</div>;
@@ -90,9 +118,6 @@ function InteractionsPanel({ genes, organismNo, onAnalyzeGenes }) {
       r.sources.join('; '), r.records, r.pubmeds.join(',')])]), 'gene_list_interactions.tsv');
   };
 
-  const pageRows = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
-  const pages = Math.ceil(rows.length / PAGE_SIZE);
-
   return (
     <div className="workbench-interactions">
       <p>
@@ -101,40 +126,19 @@ function InteractionsPanel({ genes, organismNo, onAnalyzeGenes }) {
       </p>
       <details className="workbench-details">
         <summary>Partners per gene</summary>
-        <div className="workbench-table-wrap workbench-scroll-table">
-          <table className="workbench-ortholog-table">
-            <thead>
-              <tr><th>Gene</th><th>Physical partners</th><th>Genetic partners</th><th>Both</th></tr>
-            </thead>
-            <tbody>
-              {data.genes.map(g => (
-                <tr key={g.gene_no}>
-                  <td>
-                    <button type="button" className="workbench-text-btn" title="Show this gene's interactions"
-                      onClick={() => filtered(setGene)(g.systematic_name)}>
-                      {g.gene}
-                    </button>
-                  </td>
-                  <td>{g.physical}</td>
-                  <td>{g.genetic}</td>
-                  <td>{g.both}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <WorkbenchGrid rows={data.genes} columns={countColumns} getRowId={(p) => String(p.data.gene_no)} />
       </details>
 
       <div className="workbench-tab-actions">
         <label htmlFor="workbench-int-kind" className="workbench-inline-label">
           Kind
-          <select id="workbench-int-kind" value={kind} onChange={(e) => filtered(setKind)(e.target.value)}>
+          <select id="workbench-int-kind" value={kind} onChange={(e) => setKind(e.target.value)}>
             {KINDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
         <label htmlFor="workbench-int-gene" className="workbench-inline-label">
           Gene
-          <select id="workbench-int-gene" value={gene} onChange={(e) => filtered(setGene)(e.target.value)}>
+          <select id="workbench-int-gene" value={gene} onChange={(e) => setGene(e.target.value)}>
             <option value="">All list genes</option>
             {data.genes.filter(g => g.physical || g.genetic).map(g => (
               <option key={g.gene_no} value={g.systematic_name}>{g.gene}</option>
@@ -142,11 +146,11 @@ function InteractionsPanel({ genes, organismNo, onAnalyzeGenes }) {
           </select>
         </label>
         <label>
-          <input type="checkbox" checked={inListOnly} onChange={(e) => filtered(setInListOnly)(e.target.checked)} />
+          <input type="checkbox" checked={inListOnly} onChange={(e) => setInListOnly(e.target.checked)} />
           {' '}Partners in the list only
         </label>
         <input type="search" className="workbench-filter-input" placeholder="Filter..." value={filter}
-          onChange={(e) => filtered(setFilter)(e.target.value)} aria-label="Filter interactions" />
+          onChange={(e) => setFilter(e.target.value)} aria-label="Filter interactions" />
       </div>
       <div className="workbench-tab-actions">
         <span>{rows.length} rows, {partners.length} distinct partners</span>
@@ -163,41 +167,8 @@ function InteractionsPanel({ genes, organismNo, onAnalyzeGenes }) {
       </div>
 
       {rows.length > 0 && (
-        <div className="workbench-table-wrap">
-          <table className="workbench-ortholog-table">
-            <thead>
-              <tr>
-                <th>Gene</th><th>Partner</th><th>Kind</th><th>Experiment types</th><th>Source</th>
-                <th>Records</th><th>PubMed</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pageRows.map(r => (
-                <tr key={`${r.gene_no}-${r.partner_no}-${r.kind}`}>
-                  <td><Link to={`/locus/${r.gene_systematic_name}`}>{r.gene}</Link></td>
-                  <td>
-                    <Link to={`/locus/${r.partner_systematic_name}`}>{r.partner}</Link>
-                    {r.partner_in_list && <span className="workbench-rel"> (in list)</span>}
-                  </td>
-                  <td>{r.kind}</td>
-                  <td>{r.experiment_types.join(', ')}</td>
-                  <td>{r.sources.join(', ')}</td>
-                  <td>{r.records}</td>
-                  <td><Pubmeds ids={r.pubmeds} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {pages > 1 && (
-        <div className="workbench-tab-actions">
-          <button type="button" className="workbench-text-btn" disabled={page === 0}
-            onClick={() => setPage(p => p - 1)}>previous</button>
-          <span>page {page + 1} of {pages}</span>
-          <button type="button" className="workbench-text-btn" disabled={page + 1 >= pages}
-            onClick={() => setPage(p => p + 1)}>next</button>
-        </div>
+        <WorkbenchGrid rows={rows} columns={INTERACTION_COLUMNS}
+          getRowId={(p) => `${p.data.gene_no}-${p.data.partner_no}-${p.data.kind}`} />
       )}
       <p className="workbench-hint">
         Genetic interactions are those whose experiment type is genetic (e.g. synthetic lethality, dosage rescue,

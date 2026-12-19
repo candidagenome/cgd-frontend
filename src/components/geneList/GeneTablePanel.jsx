@@ -1,11 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AgGridReact } from 'ag-grid-react';
-import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';
 import { geneListApi } from '../../api/geneListApi';
 import { saveText, toTsv } from './workbenchDownload';
-
-ModuleRegistry.registerModules([AllCommunityModule]);
+import WorkbenchGrid from './WorkbenchGrid';
 
 const LIST_CELL_ITEMS = 3;
 
@@ -154,17 +151,10 @@ function GeneTablePanel({ genes, organismNo, isAlbicans }) {
           ))}
         </div>
       )}
-      <AgGridReact
-        rowData={rows}
-        columnDefs={columnDefs}
-        defaultColDef={{ sortable: true, resizable: true, wrapText: false }}
+      <WorkbenchGrid
+        rows={rows}
+        columns={columnDefs}
         quickFilterText={filter}
-        domLayout="autoHeight"
-        enableCellTextSelection={true}
-        suppressCellFocus={true}
-        pagination={true}
-        paginationPageSize={25}
-        paginationPageSizeSelector={[10, 25, 50, 100, 500]}
         getRowId={(p) => String(p.data.feature_no)}
       />
       <p className="workbench-hint">

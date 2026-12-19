@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import WorkbenchGrid from './WorkbenchGrid';
+import { WRAP } from './gridOptions';
 
 const GENES_SHOWN = 8;
 
@@ -51,6 +53,21 @@ const downloadTsv = (data, termHeader, filename) => {
  * one row per enriched term, with its list genes and a TSV download.
  */
 function TermEnrichmentResults({ result, termHeader, termLink, noun, filename, annotated, testedRule, helpLink }) {
+  const columns = useMemo(() => [
+    { headerName: termHeader, field: 'term_name', flex: 2, minWidth: 220, ...WRAP,
+      cellRenderer: (p) => termLink(p.data) },
+    { headerName: 'List', field: 'query_count', width: 95, headerTooltip: 'List genes with the term / genes in the list',
+      valueFormatter: (p) => `${p.data.query_count}/${p.data.query_total}` },
+    { headerName: 'Background', field: 'background_count', width: 125,
+      headerTooltip: 'Background genes with the term / background size',
+      valueFormatter: (p) => `${p.data.background_count}/${p.data.background_total}` },
+    { headerName: 'Fold', field: 'fold_enrichment', width: 90 },
+    { headerName: 'P-value', field: 'p_value', width: 110, valueFormatter: (p) => formatP(p.value) },
+    { headerName: 'FDR', field: 'fdr', width: 110, valueFormatter: (p) => formatP(p.value) },
+    { headerName: 'Genes in the list', field: 'genes', flex: 3, minWidth: 260, sortable: false, ...WRAP,
+      cellRenderer: (p) => <TermGenes genes={p.value} /> },
+  ], [termHeader, termLink]);
+
   if (result.loading) return <div className="workbench-status">Testing {noun}s...</div>;
   if (result.error) return <div className="workbench-error">{result.error}</div>;
   const data = result.data;
@@ -78,34 +95,7 @@ function TermEnrichmentResults({ result, termHeader, termLink, noun, filename, a
       {terms.length === 0 ? (
         <div className="workbench-status">No {noun}s are significantly enriched at this cutoff.</div>
       ) : (
-        <div className="workbench-table-wrap">
-          <table className="workbench-ortholog-table workbench-term-table">
-            <thead>
-              <tr>
-                <th>{termHeader}</th>
-                <th title="List genes with the term / genes in the list">List</th>
-                <th title="Background genes with the term / background size">Background</th>
-                <th>Fold</th>
-                <th>P-value</th>
-                <th>FDR</th>
-                <th>Genes in the list</th>
-              </tr>
-            </thead>
-            <tbody>
-              {terms.map(t => (
-                <tr key={t.term_id}>
-                  <td className="workbench-term-name">{termLink(t)}</td>
-                  <td>{t.query_count}/{t.query_total}</td>
-                  <td>{t.background_count}/{t.background_total}</td>
-                  <td>{t.fold_enrichment}</td>
-                  <td>{formatP(t.p_value)}</td>
-                  <td>{formatP(t.fdr)}</td>
-                  <td><TermGenes genes={t.genes} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <WorkbenchGrid rows={terms} columns={columns} getRowId={(p) => p.data.term_id} />
       )}
     </div>
   );
