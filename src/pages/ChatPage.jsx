@@ -196,7 +196,8 @@ function ChatPage() {
         try {
           const data = await chatApi.ask(history.map(({ role, content }) => ({ role, content })));
           setMessages([...history, {
-            role: 'assistant', content: data.reply, tools: data.tools_used || [], tables: data.tables || [],
+            role: 'assistant', content: data.reply, tools: data.tools_used || [], sources: data.sources || [],
+            tables: data.tables || [],
           }]);
           break;
         } catch (err) {
@@ -272,7 +273,17 @@ function ChatPage() {
                 ))}
               </div>
             )}
-            {m.tools?.length > 0 && (
+            {m.sources?.length > 0 ? (
+              <div className="chat-tools">
+                Sources:{' '}
+                {m.sources.map((source, j) => (
+                  <React.Fragment key={`${source.label}-${j}`}>
+                    {j > 0 && ' · '}
+                    {source.link ? <a href={source.link} target={LINK_TARGET}>{source.label}</a> : source.label}
+                  </React.Fragment>
+                ))}
+              </div>
+            ) : m.tools?.length > 0 && (
               <div className="chat-tools">Looked up: {toolSummary(m.tools).join('; ')}</div>
             )}
           </div>
