@@ -111,6 +111,10 @@ function Answer({ text }) {
   });
 }
 
+// When the model provider is busy (a free tier's per-minute limit) the page waits and asks again on its own
+const MAX_AUTO_RETRIES = 2;
+const MAX_AUTO_WAIT_SECONDS = 90;
+
 const PROVIDER_NAMES = {
   'api.groq.com': 'Groq',
   'generativelanguage.googleapis.com': 'Google (Gemini)',
@@ -139,7 +143,12 @@ function ChatPage() {
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState(null);
+  const [waitLeft, setWaitLeft] = useState(0);
   const endRef = useRef(null);
+  const stopWaiting = useRef(null);
+
+  // Leaving the page ends a countdown
+  useEffect(() => () => stopWaiting.current?.(), []);
 
   useEffect(() => {
     chatApi.getStatus().then(setStatus).catch(() => setStatus({ enabled: false }));
@@ -156,6 +165,24 @@ function ChatPage() {
     return () => clearInterval(timer);
   }, [busy]);
 
+  /** Count down; resolves true when the wait is over, false when the user stops it. */
+  const waitFor = (seconds) => new Promise((resolve) => {
+    let left = seconds;
+    setWaitLeft(left);
+    const timer = setInterval(() => {
+      left -= 1;
+      setWaitLeft(Math.max(left, 0));
+      if (left <= 0) finish(true);
+    }, 1000);
+    function finish(done) {
+      clearInterval(timer);
+      stopWaiting.current = null;
+      setWaitLeft(0);
+      resolve(done);
+    }
+    stopWaiting.current = () => finish(false);
+  });
+
   const ask = async (question) => {
     const text = question.trim();
     if (!text || busy) return;
@@ -165,12 +192,25 @@ function ChatPage() {
     setError(null);
     setBusy(true);
     try {
-      const data = await chatApi.ask(history.map(({ role, content }) => ({ role, content })));
-      setMessages([...history, {
-        role: 'assistant', content: data.reply, tools: data.tools_used || [], tables: data.tables || [],
-      }]);
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          const data = await chatApi.ask(history.map(({ role, content }) => ({ role, content })));
+          setMessages([...history, {
+            role: 'assistant', content: data.reply, tools: data.tools_used || [], tables: data.tables || [],
+          }]);
+          break;
+        } catch (err) {
+          const wait = err.response?.status === 429 ? err.response.data?.retry_after : null;
+          if (!wait || wait > MAX_AUTO_WAIT_SECONDS || attempt >= MAX_AUTO_RETRIES) throw err;
+          if (!(await waitFor(wait))) {
+            throw new Error('stopped');
+          }
+        }
+      }
     } catch (err) {
-      setError(err.response?.data?.detail || 'The assistant did not answer. Please try again.');
+      setError(err.message === 'stopped'
+        ? 'Stopped. Ask again when you are ready.'
+        : err.response?.data?.detail || 'The assistant did not answer. Please try again.');
       setMessages(history.slice(0, -1));
       setInput(text);
     } finally {
@@ -239,7 +279,12 @@ function ChatPage() {
         ))}
         {busy && (
           <div className="chat-message chat-assistant chat-thinking">
-            Looking up CGD data... {elapsed}s
+            {waitLeft > 0 ? (
+              <>
+                The free AI model is busy; asking again in {waitLeft} s...{' '}
+                <button type="button" className="chat-stop" onClick={() => stopWaiting.current?.()}>Stop</button>
+              </>
+            ) : `Looking up CGD data... ${elapsed}s`}
           </div>
         )}
         <div ref={endRef} />

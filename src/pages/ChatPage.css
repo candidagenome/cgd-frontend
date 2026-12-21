@@ -277,3 +277,14 @@
 .chat-page .chat-md-table th {
   background: #eee;
 }
+
+.chat-page .chat-stop {
+  margin-left: 6px;
+  padding: 1px 10px;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.9em;
+  cursor: pointer;
+}
