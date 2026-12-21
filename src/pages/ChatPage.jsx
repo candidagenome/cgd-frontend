@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import chatApi from '../api/chatApi';
+import ChatGeneTable from '../components/chat/ChatGeneTable';
 import './ChatPage.css';
 
 const EXAMPLES = [
@@ -40,10 +41,13 @@ function renderInline(text, keyPrefix) {
     const key = `${keyPrefix}-${match.index}`;
     if (match[1]) {
       const href = match[2];
+      // A bold link label ([**ALS3**](/locus/...)) is shown bold, without the asterisks
+      const bold = match[1].match(/^\*\*(.+)\*\*$/);
+      const label = bold ? <strong>{bold[1]}</strong> : match[1];
       // CGD pages: no rel=noopener, which would make the browser open a fresh tab every time
       parts.push(href.startsWith('/')
-        ? <a key={key} href={href} target={LINK_TARGET}>{match[1]}</a>
-        : <a key={key} href={href} target={LINK_TARGET} rel="noopener noreferrer">{match[1]}</a>);
+        ? <a key={key} href={href} target={LINK_TARGET}>{label}</a>
+        : <a key={key} href={href} target={LINK_TARGET} rel="noopener noreferrer">{label}</a>);
     } else if (match[3]) {
       parts.push(<strong key={key}>{match[3]}</strong>);
     } else {
@@ -133,7 +137,9 @@ function ChatPage() {
     setBusy(true);
     try {
       const data = await chatApi.ask(history.map(({ role, content }) => ({ role, content })));
-      setMessages([...history, { role: 'assistant', content: data.reply, tools: data.tools_used || [] }]);
+      setMessages([...history, {
+        role: 'assistant', content: data.reply, tools: data.tools_used || [], tables: data.tables || [],
+      }]);
     } catch (err) {
       setError(err.response?.data?.detail || 'The assistant did not answer. Please try again.');
       setMessages(history.slice(0, -1));
@@ -187,8 +193,16 @@ function ChatPage() {
           </div>
         )}
         {messages.map((m, i) => (
-          <div key={i} className={`chat-message chat-${m.role}`}>
+          <div key={i} className={`chat-message chat-${m.role}${m.tables?.length ? ' chat-with-tables' : ''}`}>
             {m.role === 'user' ? <p>{m.content}</p> : <Answer text={m.content} />}
+            {m.tables?.length > 0 && (
+              <div className="chat-tables">
+                {m.tables.map((table, j) => (
+                  <ChatGeneTable key={`${table.title}-${table.organism}`} table={table} linkTarget={LINK_TARGET}
+                    initiallyOpen={j === 0} />
+                ))}
+              </div>
+            )}
             {m.tools?.length > 0 && (
               <div className="chat-tools">Looked up: {toolSummary(m.tools).join('; ')}</div>
             )}
