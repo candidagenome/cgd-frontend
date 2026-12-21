@@ -255,3 +255,25 @@
   line-height: 1.45;
   white-space: normal;
 }
+
+/* Markdown tables a model writes in an answer */
+.chat-page .chat-md-table {
+  border-collapse: collapse;
+  margin: 0 0 8px;
+  font-size: 0.95em;
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.chat-page .chat-md-table th,
+.chat-page .chat-md-table td {
+  border: 1px solid #ddd;
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.chat-page .chat-md-table th {
+  background: #eee;
+}

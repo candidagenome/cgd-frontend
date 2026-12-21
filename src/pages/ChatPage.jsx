@@ -59,12 +59,31 @@ function renderInline(text, keyPrefix) {
   return parts;
 }
 
-/** Paragraphs and "-" / "*" / "1." lists; everything is built as React elements (no raw HTML). */
+const TABLE_ROW_RE = /^\|.*\|$/;
+const TABLE_RULE_RE = /^\|[\s:|-]+\|$/;
+
+/**
+ * Paragraphs, "-" / "*" / "1." lists and Markdown tables (| a | b | rows); everything is built as React
+ * elements (no raw HTML).
+ */
 function Answer({ text }) {
   const blocks = [];
   let list = null;
+  let table = null;
   text.split('\n').forEach((raw, i) => {
     const line = raw.trim();
+    if (TABLE_ROW_RE.test(line)) {
+      list = null;
+      if (!table) {
+        table = { type: 'table', rows: [] };
+        blocks.push(table);
+      }
+      if (!TABLE_RULE_RE.test(line)) {
+        table.rows.push(line.slice(1, -1).split('|').map((cell, j) => renderInline(cell.trim(), `t${i}-${j}`)));
+      }
+      return;
+    }
+    table = null;
     const item = line.match(/^(?:[-*]|\d+\.)\s+(.*)$/);
     if (item) {
       if (!list) {
@@ -77,9 +96,19 @@ function Answer({ text }) {
     list = null;
     if (line) blocks.push({ type: 'p', content: renderInline(line.replace(/^#+\s*/, ''), `p${i}`) });
   });
-  return blocks.map((b, i) => (b.type === 'list'
-    ? <ul key={i}>{b.items.map((it, j) => <li key={j}>{it}</li>)}</ul>
-    : <p key={i}>{b.content}</p>));
+  return blocks.map((b, i) => {
+    if (b.type === 'list') return <ul key={i}>{b.items.map((it, j) => <li key={j}>{it}</li>)}</ul>;
+    if (b.type === 'table') {
+      const [head, ...body] = b.rows;
+      return (
+        <table key={i} className="chat-md-table">
+          {head && <thead><tr>{head.map((c, j) => <th key={j}>{c}</th>)}</tr></thead>}
+          <tbody>{body.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k}>{c}</td>)}</tr>)}</tbody>
+        </table>
+      );
+    }
+    return <p key={i}>{b.content}</p>;
+  });
 }
 
 const PROVIDER_NAMES = {
