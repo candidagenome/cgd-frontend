@@ -35,8 +35,9 @@ function renderInline(text, keyPrefix) {
   const parts = [];
   let last = 0;
   let match;
-  INLINE_RE.lastIndex = 0;
-  while ((match = INLINE_RE.exec(text)) !== null) {
+  // Its own regex: bold and italic text is rendered again, for the links inside it
+  const re = new RegExp(INLINE_RE.source, 'g');
+  while ((match = re.exec(text)) !== null) {
     if (match.index > last) parts.push(text.slice(last, match.index));
     const key = `${keyPrefix}-${match.index}`;
     if (match[1]) {
@@ -49,11 +50,11 @@ function renderInline(text, keyPrefix) {
         ? <a key={key} href={href} target={LINK_TARGET}>{label}</a>
         : <a key={key} href={href} target={LINK_TARGET} rel="noopener noreferrer">{label}</a>);
     } else if (match[3]) {
-      parts.push(<strong key={key}>{match[3]}</strong>);
+      parts.push(<strong key={key}>{renderInline(match[3], key)}</strong>);
     } else {
-      parts.push(<em key={key}>{match[4]}</em>);
+      parts.push(<em key={key}>{renderInline(match[4], key)}</em>);
     }
-    last = INLINE_RE.lastIndex;
+    last = re.lastIndex;
   }
   if (last < text.length) parts.push(text.slice(last));
   return parts;
