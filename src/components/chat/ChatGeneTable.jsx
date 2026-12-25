@@ -29,7 +29,8 @@ function ChatGeneTable({ table, linkTarget, initiallyOpen }) {
     }
     if (field === 'description') return { field, headerName: header, flex: 1, minWidth: 260, ...WRAPPED };
     if (field === 'systematic_name') return { field, headerName: header, width: 150 };
-    return { field, headerName: header, width: field === 'references' ? 115 : 160, ...WRAPPED };
+    if (field === 'pmids') return { field, headerName: header, width: 260, ...WRAPPED };
+    return { field, headerName: header, width: field === 'references' || field === 'evidence' ? 115 : 160, ...WRAPPED };
   }), [table.columns, linkTarget]);
 
   const download = () => {
