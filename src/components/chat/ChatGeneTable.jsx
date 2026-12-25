@@ -63,9 +63,9 @@ function ChatGeneTable({ table, linkTarget, initiallyOpen }) {
           : data.gene),
       };
     }
-    if (field === 'description') return { field, headerName: header, flex: 1, minWidth: 220, ...WRAPPED };
+    if (field === 'description') return { field, headerName: header, flex: 1, minWidth: 180, ...WRAPPED };
     if (field === 'systematic_name') return { field, headerName: header, width: 160 };
-    if (field === 'evidence') {
+    if (field === 'go_evidence') {
       return { field, headerName: header, width: 100, wrapText: true, autoHeight: true, cellRenderer: EvidenceCell };
     }
     if (field === 'pmids') {
@@ -74,7 +74,9 @@ function ChatGeneTable({ table, linkTarget, initiallyOpen }) {
         cellRenderer: ({ data }) => <PmidCell data={data} linkTarget={linkTarget} />,
       };
     }
-    return { field, headerName: header, width: field === 'references' ? 115 : 160, ...WRAPPED };
+    // Regulation tables: role ("activator and repressor"), evidence ("DNA binding, expression"), paper count
+    const width = { role: 120, evidence: 130, references: 80 }[field] || 160;
+    return { field, headerName: header, width, ...WRAPPED };
   }), [table.columns, linkTarget]);
 
   const download = () => {
