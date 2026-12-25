@@ -112,7 +112,7 @@ function Answer({ text }) {
   });
 }
 
-// When the model provider is busy (a free tier's per-minute limit) the page waits and asks again on its own
+// When the model provider is busy (its per-minute limit) the page waits and asks again on its own
 const MAX_AUTO_RETRIES = 2;
 const MAX_AUTO_WAIT_SECONDS = 90;
 
@@ -124,6 +124,8 @@ const PROVIDER_NAMES = {
 };
 
 function providerName(host) {
+  // Bedrock's OpenAI-style endpoint is per region (bedrock-mantle.us-west-2.api.aws)
+  if (/^bedrock-mantle\.[\w-]+\.api\.aws$/.test(host)) return 'Amazon Bedrock (AWS)';
   return PROVIDER_NAMES[host] || `an external AI service (${host})`;
 }
 
