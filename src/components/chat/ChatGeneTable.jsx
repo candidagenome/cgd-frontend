@@ -64,7 +64,7 @@ function ChatGeneTable({ table, linkTarget, initiallyOpen }) {
       };
     }
     if (field === 'description') return { field, headerName: header, flex: 1, minWidth: 220, ...WRAPPED };
-    if (field === 'systematic_name') return { field, headerName: header, width: 145 };
+    if (field === 'systematic_name') return { field, headerName: header, width: 160 };
     if (field === 'evidence') {
       return { field, headerName: header, width: 100, wrapText: true, autoHeight: true, cellRenderer: EvidenceCell };
     }
