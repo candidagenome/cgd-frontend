@@ -7,6 +7,42 @@ import { saveText, toTsv } from '../geneList/workbenchDownload';
 const WrappedCell = ({ value }) => <div className="chat-table-wrap">{value}</div>;
 const WRAPPED = { wrapText: true, autoHeight: true, cellRenderer: WrappedCell };
 
+// GO evidence codes, spelled out on hover
+const EVIDENCE_NAMES = {
+  EXP: 'Inferred from Experiment', IDA: 'Inferred from Direct Assay', IPI: 'Inferred from Physical Interaction',
+  IMP: 'Inferred from Mutant Phenotype', IGI: 'Inferred from Genetic Interaction',
+  IEP: 'Inferred from Expression Pattern', ISS: 'Inferred from Sequence or Structural Similarity',
+  ISO: 'Inferred from Sequence Orthology', ISA: 'Inferred from Sequence Alignment',
+  ISM: 'Inferred from Sequence Model', IBA: 'Inferred from Biological aspect of Ancestor',
+  RCA: 'Inferred from Reviewed Computational Analysis', IEA: 'Inferred from Electronic Annotation',
+  TAS: 'Traceable Author Statement', NAS: 'Non-traceable Author Statement', IC: 'Inferred by Curator',
+  ND: 'No biological Data available',
+};
+
+const EvidenceCell = ({ value }) => (
+  <div className="chat-table-wrap">
+    {(value || '').split(', ').filter(Boolean).map((code, i) => (
+      <React.Fragment key={code}>
+        {i > 0 && ', '}
+        <abbr title={EVIDENCE_NAMES[code] || code}>{code}</abbr>
+      </React.Fragment>
+    ))}
+  </div>
+);
+
+// One PMID per line, each linked to its CGD reference page; papers without a link stay as text
+const PmidCell = ({ data, linkTarget }) => {
+  const links = data.pmid_links || [];
+  const linked = new Set(links.map(l => l.label));
+  const rest = (data.pmids || '').split(', ').filter(p => p && !linked.has(p));
+  return (
+    <div className="chat-table-wrap">
+      {links.map(l => <div key={l.label}><a href={l.link} target={linkTarget}>{l.label}</a></div>)}
+      {rest.map(p => <div key={p}>{p}</div>)}
+    </div>
+  );
+};
+
 const fileName = (title) => `${title.replace(/[^\w]+/g, '_').replace(/^_|_$/g, '').slice(0, 80) || 'genes'}.tsv`;
 
 /**
@@ -21,16 +57,24 @@ function ChatGeneTable({ table, linkTarget, initiallyOpen }) {
   const columns = useMemo(() => table.columns.map(({ field, header }) => {
     if (field === 'gene') {
       return {
-        field, headerName: header, width: 120, pinned: 'left',
+        field, headerName: header, width: 100, pinned: 'left',
         cellRenderer: ({ data }) => (data.link
           ? <a href={data.link} target={linkTarget}>{data.gene}</a>
           : data.gene),
       };
     }
-    if (field === 'description') return { field, headerName: header, flex: 1, minWidth: 260, ...WRAPPED };
-    if (field === 'systematic_name') return { field, headerName: header, width: 150 };
-    if (field === 'pmids') return { field, headerName: header, width: 260, ...WRAPPED };
-    return { field, headerName: header, width: field === 'references' || field === 'evidence' ? 115 : 160, ...WRAPPED };
+    if (field === 'description') return { field, headerName: header, flex: 1, minWidth: 220, ...WRAPPED };
+    if (field === 'systematic_name') return { field, headerName: header, width: 130 };
+    if (field === 'evidence') {
+      return { field, headerName: header, width: 90, wrapText: true, autoHeight: true, cellRenderer: EvidenceCell };
+    }
+    if (field === 'pmids') {
+      return {
+        field, headerName: header, width: 150, autoHeight: true,
+        cellRenderer: ({ data }) => <PmidCell data={data} linkTarget={linkTarget} />,
+      };
+    }
+    return { field, headerName: header, width: field === 'references' ? 115 : 160, ...WRAPPED };
   }), [table.columns, linkTarget]);
 
   const download = () => {
