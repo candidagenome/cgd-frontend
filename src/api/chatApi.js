@@ -18,6 +18,16 @@ const chatApi = {
     });
     return response.data;
   },
+
+  /**
+   * Rate an answer; CGD keeps the rating with the conversation to improve the assistant.
+   * @param {{rating: 'up'|'down', comment?: string, messages: {role: string, content: string}[], model?: string,
+   *   tools_used?: object[]}} feedback - messages run up to and including the rated answer
+   */
+  sendFeedback: async (feedback) => {
+    const response = await api.post('/api/chat/feedback', feedback);
+    return response.data;
+  },
 };
 
 export default chatApi;

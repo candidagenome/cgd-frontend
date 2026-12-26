@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import chatApi from '../api/chatApi';
+import ChatAnswerActions from '../components/chat/ChatAnswerActions';
 import ChatGeneTable from '../components/chat/ChatGeneTable';
 import './ChatPage.css';
 
@@ -246,6 +247,7 @@ function ChatPage() {
             include unpublished or confidential information.
           </>
         )}
+        {' '}Ratings you give are kept with the conversation so CGD can improve the assistant.
         {status?.model && <span className="chat-model"> Model: {status.model}.</span>}
       </div>
 
@@ -289,13 +291,21 @@ function ChatPage() {
             ) : m.tools?.length > 0 && (
               <div className="chat-tools">Looked up: {toolSummary(m.tools).join('; ')}</div>
             )}
+            {m.role === 'assistant' && (
+              <ChatAnswerActions
+                answer={m.content}
+                conversation={messages.slice(0, i + 1).map(({ role, content }) => ({ role, content }))}
+                model={status?.model}
+                tools={m.tools || []}
+              />
+            )}
           </div>
         ))}
         {busy && (
           <div className="chat-message chat-assistant chat-thinking">
             {waitLeft > 0 ? (
               <>
-                The free AI model is busy; asking again in {waitLeft} s...{' '}
+                The AI model is busy; asking again in {waitLeft} s...{' '}
                 <button type="button" className="chat-stop" onClick={() => stopWaiting.current?.()}>Stop</button>
               </>
             ) : `Looking up CGD data... ${elapsed}s`}

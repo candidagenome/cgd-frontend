@@ -288,3 +288,83 @@
   font-size: 0.9em;
   cursor: pointer;
 }
+
+/* Copy and thumbs up/down under an answer */
+.chat-page .chat-actions {
+  margin-top: 6px;
+}
+
+.chat-page .chat-actions-buttons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.chat-page .chat-actions-buttons button {
+  display: inline-flex;
+  padding: 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #888;
+  cursor: pointer;
+}
+
+.chat-page .chat-actions-buttons button:hover:not(:disabled) {
+  background: #ececec;
+  color: #333;
+}
+
+.chat-page .chat-actions-buttons button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.chat-page .chat-actions-buttons button.chat-actions-chosen {
+  color: #5e35b1;
+}
+
+.chat-page .chat-actions-note {
+  margin-left: 6px;
+  font-size: 0.8em;
+  color: #777;
+}
+
+.chat-page .chat-actions-comment {
+  margin-top: 6px;
+  max-width: 560px;
+}
+
+.chat-page .chat-actions-comment textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.9em;
+  resize: vertical;
+}
+
+.chat-page .chat-actions-comment div {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.chat-page .chat-actions-comment button {
+  padding: 3px 12px;
+  border: 1px solid #b39ddb;
+  border-radius: 4px;
+  background: #f3effa;
+  color: #5e35b1;
+  font: inherit;
+  font-size: 0.85em;
+  cursor: pointer;
+}
+
+.chat-page .chat-actions-comment button.chat-actions-skip {
+  border-color: #ccc;
+  background: #fff;
+  color: #555;
+}
