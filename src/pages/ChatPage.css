@@ -272,6 +272,15 @@
   padding: 4px 8px;
   text-align: left;
   vertical-align: top;
+  /* Wrap only between words: a narrow first column broke "Transporter" into "Transp / orter" */
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+
+.chat-page .chat-md-table td:first-child,
+.chat-page .chat-md-table th:first-child {
+  min-width: 7em;
 }
 
 .chat-page .chat-md-table th {
