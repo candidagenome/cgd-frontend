@@ -130,6 +130,15 @@ function providerName(host) {
   return PROVIDER_NAMES[host] || `an external AI service (${host})`;
 }
 
+// An answer goes back with its gene list (the first table's systematic names), so a follow-up such as "do any of
+// these genes ..." can be answered for every gene in it
+function toRequestMessage({ role, content, tables }) {
+  const table = role === 'assistant' ? tables?.[0] : null;
+  if (!table) return { role, content };
+  const genes = table.rows.map((r) => r.systematic_name).filter(Boolean).slice(0, 1000);
+  return genes.length ? { role, content, genes, gene_list: (table.title || '').slice(0, 300) } : { role, content };
+}
+
 function toolSummary(tools) {
   const seen = [];
   tools.forEach(({ name, arguments: args }) => {
@@ -198,7 +207,7 @@ function ChatPage() {
     try {
       for (let attempt = 0; ; attempt += 1) {
         try {
-          const data = await chatApi.ask(history.map(({ role, content }) => ({ role, content })));
+          const data = await chatApi.ask(history.map(toRequestMessage));
           setMessages([...history, {
             role: 'assistant', content: data.reply, tools: data.tools_used || [], sources: data.sources || [],
             tables: data.tables || [],
