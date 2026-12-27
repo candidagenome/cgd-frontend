@@ -74,8 +74,9 @@ function ChatGeneTable({ table, linkTarget, initiallyOpen }) {
         cellRenderer: ({ data }) => <PmidCell data={data} linkTarget={linkTarget} />,
       };
     }
-    // Regulation tables: role ("activator and repressor"), evidence ("DNA binding, expression"), paper count
-    const width = { role: 120, evidence: 130, references: 80 }[field] || 160;
+    // Regulation tables: role ("activator and repressor"), evidence ("DNA binding, expression"), paper count;
+    // conservation answers: the ortholog column ("C. parapsilosis ortholog")
+    const width = { role: 120, evidence: 130, references: 80, ortholog: 190 }[field] || 160;
     return { field, headerName: header, width, ...WRAPPED };
   }), [table.columns, linkTarget]);
 
