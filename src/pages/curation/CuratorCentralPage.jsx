@@ -143,6 +143,9 @@ function CuratorCentralPage() {
               <li style={styles.disabledItem}>
                 <Link to="/curation/literature/review" style={styles.disabledLink}>PubMed New Literature Review</Link>
               </li>
+              <li>
+                <Link to="/curation/gene-suggestions">Gene Suggestions from Full Text</Link>
+              </li>
               <li style={styles.disabledItem}>
                 <Link to="/curation/reference/annotation" style={styles.disabledLink}>Edit Reference Annotations</Link>
               </li>

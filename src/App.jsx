@@ -115,6 +115,7 @@ import LinkCurationPage from './pages/curation/LinkCurationPage';
 import GeneRegistryCurationPage from './pages/curation/GeneRegistryCurationPage';
 import ParagraphCurationPage from './pages/curation/ParagraphCurationPage';
 import LitReviewPage from './pages/curation/LitReviewPage';
+import GeneSuggestionSortPage from './pages/curation/GeneSuggestionSortPage';
 import ReferenceSearchPage from './pages/curation/ReferenceSearchPage';
 import ReferenceSearchResultsPage from './pages/curation/ReferenceSearchResultsPage';
 import RefAnnotationCurationPage from './pages/curation/RefAnnotationCurationPage';
@@ -556,6 +557,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <LitReviewPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/curation/gene-suggestions"
+            element={
+              <ProtectedRoute>
+                <GeneSuggestionSortPage />
               </ProtectedRoute>
             }
           />
