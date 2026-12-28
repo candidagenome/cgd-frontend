@@ -147,11 +147,31 @@ function providerName(host) {
 
 // An answer goes back with its gene list (the first table's systematic names), so a follow-up such as "do any of
 // these genes ..." can be answered for every gene in it
-function toRequestMessage({ role, content, tables }) {
+// The API takes messages of up to 4,000 characters; a long answer (a gene's full phenotype list) is sent back cut at
+// a line break, which is all a follow-up needs (its gene list travels separately)
+const MAX_MESSAGE_CHARS = 4000;
+
+function shortened(content) {
+  if (content.length <= MAX_MESSAGE_CHARS) return content;
+  const cut = content.slice(0, MAX_MESSAGE_CHARS - 4);
+  const end = cut.lastIndexOf('\n');
+  return `${end > MAX_MESSAGE_CHARS / 2 ? cut.slice(0, end) : cut} ...`;
+}
+
+function toRequestMessage({ role, content: full, tables }) {
+  const content = shortened(full);
   const table = role === 'assistant' ? tables?.[0] : null;
   if (!table) return { role, content };
   const genes = table.rows.map((r) => r.systematic_name).filter(Boolean).slice(0, 1000);
   return genes.length ? { role, content, genes, gene_list: (table.title || '').slice(0, 300) } : { role, content };
+}
+
+// An error response's message: FastAPI sends a string, or a list of validation errors (objects React cannot show)
+function errorText(err) {
+  const detail = err.response?.data?.detail;
+  if (typeof detail === 'string') return detail;
+  if (err.response?.status === 422) return 'The question could not be sent. Please start a new conversation.';
+  return 'The assistant did not answer. Please try again.';
 }
 
 function toolSummary(tools) {
@@ -239,7 +259,7 @@ function ChatPage() {
     } catch (err) {
       setError(err.message === 'stopped'
         ? 'Stopped. Ask again when you are ready.'
-        : err.response?.data?.detail || 'The assistant did not answer. Please try again.');
+        : errorText(err));
       setMessages(history.slice(0, -1));
       setInput(text);
     } finally {
