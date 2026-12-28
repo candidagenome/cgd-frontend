@@ -377,3 +377,17 @@
   background: #fff;
   color: #555;
 }
+
+/* A sequence in an answer (FASTA): monospace, wrapped inside the answer */
+.chat-sequence {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+  background: #fff;
+  border: 1px solid #e2e2e2;
+  border-radius: 4px;
+  padding: 8px 10px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 320px;
+  overflow-y: auto;
+}

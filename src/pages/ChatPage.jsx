@@ -72,8 +72,23 @@ function Answer({ text }) {
   const blocks = [];
   let list = null;
   let table = null;
+  let code = null; // lines between ``` fences (a FASTA sequence), shown as written
   text.split('\n').forEach((raw, i) => {
     const line = raw.trim();
+    if (line.startsWith('```')) {
+      if (code) code = null;
+      else {
+        code = { type: 'code', lines: [] };
+        blocks.push(code);
+      }
+      list = null;
+      table = null;
+      return;
+    }
+    if (code) {
+      code.lines.push(raw);
+      return;
+    }
     if (TABLE_ROW_RE.test(line)) {
       list = null;
       if (!table) {
@@ -114,6 +129,10 @@ function Answer({ text }) {
           ))}
         </ul>
       );
+    }
+    if (b.type === 'code') {
+      if (!b.lines.some((l) => l.trim())) return null; // an empty block the answer left behind
+      return <pre key={i} className="chat-sequence">{b.lines.join('\n')}</pre>;
     }
     if (b.type === 'table') {
       const [head, ...body] = b.rows;
