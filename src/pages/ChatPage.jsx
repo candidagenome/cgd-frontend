@@ -65,7 +65,7 @@ const TABLE_ROW_RE = /^\|.*\|$/;
 const TABLE_RULE_RE = /^\|[\s:|-]+\|$/;
 
 /**
- * Paragraphs, "-" / "*" / "1." lists and Markdown tables (| a | b | rows); everything is built as React
+ * Paragraphs, "-" / "*" / "1." lists (indented items nest one level) and Markdown tables (| a | b | rows); everything is built as React
  * elements (no raw HTML).
  */
 function Answer({ text }) {
@@ -88,18 +88,33 @@ function Answer({ text }) {
     table = null;
     const item = line.match(/^(?:[-*]|\d+\.)\s+(.*)$/);
     if (item) {
+      // An indented item (two or more spaces, or a tab) is a sub-item of the item above it
+      const nested = /^(?: {2,}|\t)/.test(raw) && list && list.length > 0;
       if (!list) {
         list = [];
         blocks.push({ type: 'list', items: list });
       }
-      list.push(renderInline(item[1], `li${i}`));
+      const content = renderInline(item[1], `li${i}`);
+      if (nested) list[list.length - 1].sub.push(content);
+      else list.push({ content, sub: [] });
       return;
     }
     list = null;
     if (line) blocks.push({ type: 'p', content: renderInline(line.replace(/^#+\s*/, ''), `p${i}`) });
   });
   return blocks.map((b, i) => {
-    if (b.type === 'list') return <ul key={i}>{b.items.map((it, j) => <li key={j}>{it}</li>)}</ul>;
+    if (b.type === 'list') {
+      return (
+        <ul key={i}>
+          {b.items.map((it, j) => (
+            <li key={j}>
+              {it.content}
+              {it.sub.length > 0 && <ul>{it.sub.map((sub, k) => <li key={k}>{sub}</li>)}</ul>}
+            </li>
+          ))}
+        </ul>
+      );
+    }
     if (b.type === 'table') {
       const [head, ...body] = b.rows;
       return (
