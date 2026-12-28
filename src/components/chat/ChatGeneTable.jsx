@@ -57,7 +57,7 @@ function ChatGeneTable({ table, linkTarget, initiallyOpen }) {
   const columns = useMemo(() => table.columns.map(({ field, header }) => {
     if (field === 'gene') {
       return {
-        field, headerName: header, width: 100, pinned: 'left',
+        field, headerName: header, width: 125, pinned: 'left',  // fits a systematic name (C1_07220W_A)
         cellRenderer: ({ data }) => (data.link
           ? <a href={data.link} target={linkTarget}>{data.gene}</a>
           : data.gene),
