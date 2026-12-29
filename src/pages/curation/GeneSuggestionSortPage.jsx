@@ -89,6 +89,9 @@ const highlight = (text, regex) => {
 
 const speciesLabel = (species) => SPECIES_LABELS[species] || species;
 
+/** "Candida glabrata CBS138" -> "C. glabrata CBS138" */
+const shortOrganism = (name) => (name || '').replace(/^([A-Z])[a-z]+ /, '$1. ');
+
 function GeneSuggestionSortPage() {
   const { user } = useAuth();
 
@@ -367,11 +370,17 @@ function GeneSuggestionSortPage() {
           {paper.linked_genes.length === 0 ? (
             <span style={styles.muted}>none</span>
           ) : (
-            paper.linked_genes.map((g) => (
-              <span key={g.feature_no} style={styles.linkedChip} title={`${g.feature_name} (${g.organism_name})`}>
-                {g.gene_name || g.feature_name}
-              </span>
-            ))
+            paper.linked_genes.map((g) => {
+              const name = g.gene_name || g.feature_name;
+              // the same name linked in two organisms (CDC14 in C. albicans and C. glabrata): say which
+              const repeated = paper.linked_genes.filter((o) => (o.gene_name || o.feature_name) === name).length > 1;
+              return (
+                <span key={g.feature_no} style={styles.linkedChip} title={`${g.feature_name} (${g.organism_name})`}>
+                  {name}
+                  {repeated && <i> ({shortOrganism(g.organism_name)})</i>}
+                </span>
+              );
+            })
           )}
         </div>
 
