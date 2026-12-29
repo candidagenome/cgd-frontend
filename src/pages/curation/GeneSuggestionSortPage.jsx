@@ -69,13 +69,16 @@ const escapeHtml = (text) =>
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Regex matching any of the gene forms as a whole token, longest first. */
+/**
+ * Regex matching any of the gene forms as a whole token, longest first. A form may be
+ * followed by "Delta", the way CGD abstracts write deletions (efg1Delta/Delta).
+ */
 const buildGeneRegex = (genes) => {
   const forms = [...new Set(genes.flatMap((g) => g.forms || []))]
     .filter(Boolean)
     .sort((a, b) => b.length - a.length);
   if (forms.length === 0) return null;
-  return new RegExp(`(?<![A-Za-z0-9])(${forms.map(escapeRegex).join('|')})(?![A-Za-z0-9])`, 'g');
+  return new RegExp(`(?<![A-Za-z0-9])(${forms.map(escapeRegex).join('|')})(?!(?!Delta)[A-Za-z0-9])`, 'g');
 };
 
 /** Escape text and highlight gene forms. */
@@ -418,6 +421,14 @@ function GeneSuggestionSortPage() {
                     </div>
                     <div>
                       {gene.linked && <span style={styles.flagLinked}>in Lit Guide</span>}
+                      {gene.same_name_linked?.length > 0 && (
+                        <span
+                          style={styles.flagLinked}
+                          title="The same name also matches this gene, which is already linked to the paper"
+                        >
+                          same name as linked {gene.same_name_linked.join(', ')}
+                        </span>
+                      )}
                       {gene.match_types.length === 1 && gene.match_types[0] === 'alias' && (
                         <span style={styles.flag} title={`Matched only as an alias: ${gene.forms.join(', ')}`}>
                           alias
